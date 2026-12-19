@@ -1,0 +1,4 @@
+elapsed_s,fps_decoded,kbps_recv,packets_recv,cum_lost,fraction_lost_pct,jitter_ms,jb_reordered,jb_dropped_late,frames_decoded
+1.01,13.85,181.60,104,0,0.00,0.40,0,0,14
+2.02,25.78,234.38,286,0,0.00,0.53,0,0,40
+3.02,26.92,231.51,475,0,0.00,0.46,0,0,67
