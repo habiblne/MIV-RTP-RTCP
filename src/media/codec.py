@@ -72,6 +72,10 @@ class H264Encoder:
         codec.time_base = Fraction(1, cfg.fps)
         codec.framerate = Fraction(cfg.fps, 1)
         codec.bit_rate = cfg.bitrate
+        # Contrainte VBV (débit max + buffer) : indispensable pour que libx264 accepte
+        # un changement de débit à chaud (x264_encoder_reconfig) sans recréer l'encodeur.
+        codec.max_bit_rate = cfg.bitrate
+        codec.rc_buffer_size = max(1, cfg.bitrate // 2)
         codec.gop_size = cfg.gop_size
         codec.max_b_frames = 0  # Pas de B-frames : zéro délai de réordonnancement
 
@@ -82,6 +86,9 @@ class H264Encoder:
             "tune": cfg.tune,
             "profile": cfg.profile,
             "repeat-headers": "1",
+            # Une image I forcée doit être une vraie IDR (point de resynchronisation
+            # du décodeur), pas une simple image I.
+            "forced-idr": "1",
         }
         codec.open()
         return codec
@@ -101,14 +108,21 @@ class H264Encoder:
         return b"".join(bytes(pkt) for pkt in packets)
 
     def update_bitrate(self, new_bitrate: int) -> None:
-        """Recrée le contexte encodeur avec un nouveau débit cible (adaptation RTCP)."""
+        """Change le débit cible à chaud (adaptation RTCP), sans recréer l'encodeur.
+
+        Le contexte, les images de référence et le compteur de GOP sont conservés :
+        pas de coupure et pas d'IDR parasite. Pour resynchroniser le décodeur après
+        une perte, l'appelant doit demander explicitement ``force_keyframe=True``.
+        """
         if new_bitrate <= 0:
             raise ValueError("new_bitrate doit être > 0")
         if new_bitrate == self.config.bitrate:
             return
-        self.close()
         self.config.bitrate = new_bitrate
-        self._codec = self._create_context(self.config)
+        codec = self._codec
+        codec.bit_rate = new_bitrate
+        codec.max_bit_rate = new_bitrate
+        codec.rc_buffer_size = max(1, new_bitrate // 2)
 
     def close(self) -> None:
         """Libère les ressources de l'encodeur."""

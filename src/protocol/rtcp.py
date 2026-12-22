@@ -27,6 +27,11 @@ def unix_to_ntp(ts_sec: float | None = None) -> tuple[int, int]:
     return msw, lsw
 
 
+def ntp_to_unix(msw: int, lsw: int) -> float:
+    """Convertit une paire NTP (MSW, LSW) en timestamp Unix (secondes)."""
+    return (msw - NTP_EPOCH_OFFSET) + lsw / float(1 << 32)
+
+
 def ntp_compact_32(msw: int, lsw: int) -> int:
     """Extrait les 32 bits centraux d'un timestamp NTP (utilisés pour LSR/DLSR)."""
     return ((msw & 0xFFFF) << 16) | ((lsw >> 16) & 0xFFFF)
@@ -41,6 +46,18 @@ def compute_rtt_ms(lsr: int, dlsr: int, now_unix: float | None = None) -> float:
     if rtt_compact & 0x80000000:
         return 0.0
     return (rtt_compact / 65536.0) * 1000.0
+
+
+def rtt_from_monotonic(sr_sent_mono: float, rr_recv_mono: float, dlsr: int) -> float:
+    """RTT (ms) sans aucune horloge murale : RTT = (arrivée RR - envoi SR) - DLSR.
+
+    - ``sr_sent_mono`` / ``rr_recv_mono`` : lectures de ``time.monotonic()`` de l'**émetteur**.
+    - ``dlsr`` : durée (1/65536 s) mesurée par le **récepteur** entre la réception du SR et
+      l'envoi du RR ; c'est une durée, donc indépendante de l'horloge de l'autre machine.
+    Insensible aux sauts d'horloge (NTP) et au décalage entre les deux machines.
+    """
+    rtt = (rr_recv_mono - sr_sent_mono) - dlsr / 65536.0
+    return max(0.0, rtt) * 1000.0
 
 
 @dataclass(slots=True)
@@ -191,6 +208,9 @@ class RTCPSessionStats:
         # Suivi du dernier Sender Report reçu
         self.last_sr_lsr: int = 0
         self.last_sr_recv_time: float | None = None
+        # Correspondance horloge RTP <-> horloge murale de l'émetteur (dernier SR)
+        self._sr_unix: float | None = None
+        self._sr_rtp_ts: int = 0
 
     def update_rtp(self, sequence_number: int, rtp_timestamp: int, arrival_sec: float | None = None) -> None:
         """Met à jour les compteurs de séquence et la gigue pour chaque paquet RTP reçu."""
@@ -225,6 +245,21 @@ class RTCPSessionStats:
             recv_time = time.monotonic()
         self.last_sr_lsr = ntp_compact_32(sr.ntp_msw, sr.ntp_lsw)
         self.last_sr_recv_time = recv_time
+        self._sr_unix = ntp_to_unix(sr.ntp_msw, sr.ntp_lsw)
+        self._sr_rtp_ts = sr.rtp_timestamp
+
+    def capture_unix(self, rtp_timestamp: int) -> float | None:
+        """Instant de capture (horloge murale émetteur) d'une image, d'après le dernier SR.
+
+        RFC 3550 §6.4.1 : le SR associe un instant NTP à un timestamp RTP, ce qui permet
+        de dater chaque paquet. Retourne None tant qu'aucun SR n'a été reçu.
+        """
+        if self._sr_unix is None:
+            return None
+        delta = (rtp_timestamp - self._sr_rtp_ts) & 0xFFFFFFFF
+        if delta >= 0x80000000:  # timestamp antérieur au SR
+            delta -= 0x100000000
+        return self._sr_unix + delta / self.clock_rate
 
     def build_receiver_report(
         self, receiver_ssrc: int, sender_ssrc: int, now_sec: float | None = None

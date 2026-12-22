@@ -21,12 +21,14 @@ from src.config import (
 from src.media import H264Encoder, H264EncoderConfig, VideoSource
 from src.metrics import CSVLogger, RTCPBitrateController
 from src.network import NetworkImpairment, RTPTransport
+from src.pacing import FramePacer
 from src.protocol import (
     H264Packetizer,
     RTCPReceiverReport,
     RTCPSenderReport,
     RTPPacket,
-    compute_rtt_ms,
+    ntp_compact_32,
+    rtt_from_monotonic,
     unix_to_ntp,
 )
 
@@ -72,7 +74,14 @@ def run_sender(args: argparse.Namespace) -> None:
     ssrc = random.randint(1, 0xFFFFFFFF)
     seq_num = random.randint(0, 0xFFFF)
     rtp_ts = random.randint(0, 0xFFFFFFFF)
-    ts_step = max(1, int(RTP_CLOCK_RATE / args.fps))
+    rtp_base_ts = rtp_ts
+    t0_unix = time.time()
+
+    def rtp_clock(unix_sec: float) -> int:
+        """Timestamp RTP dérivé de l'horloge de capture (et non d'un simple compteur)."""
+        return (rtp_base_ts + int((unix_sec - t0_unix) * RTP_CLOCK_RATE)) & 0xFFFFFFFF
+
+    frame_ts = rtp_ts
 
     source = VideoSource(
         source=_parse_source(args.source),
@@ -141,7 +150,41 @@ def run_sender(args: argparse.Namespace) -> None:
     last_rr_loss_pct = 0.0
     last_rr_jitter_ms = 0.0
     last_rtt_ms = 0.0
-    frame_interval = 1.0 / args.fps
+    pacer = FramePacer(args.fps)
+
+    sr_sent_mono: dict[int, float] = {}  # LSR (32 bits NTP centraux) -> instant d'envoi (monotonic)
+
+    def process_rtcp() -> None:
+        """Lit tous les RR en attente ; horodate chacun dès sa lecture (monotonic)."""
+        nonlocal last_rr_loss_pct, last_rr_jitter_ms, last_rtt_ms, pending_force_idr
+        while True:
+            rtcp_pkt = transport.recv_rtcp()
+            arrival = time.monotonic()
+            if rtcp_pkt is None:
+                return
+            raw_rtcp, _ = rtcp_pkt
+            try:
+                rr = RTCPReceiverReport.unpack(raw_rtcp)
+            except ValueError:
+                continue
+            if rr.source_ssrc != ssrc:
+                continue
+
+            last_rr_loss_pct = (rr.fraction_lost / 256.0) * 100.0
+            last_rr_jitter_ms = (rr.jitter / RTP_CLOCK_RATE) * 1000.0
+            # RTT = (arrivée RR - envoi du SR identifié par LSR) - DLSR, tout en monotonic :
+            # aucune dépendance aux horloges murales ni à leur synchronisation.
+            sent = sr_sent_mono.get(rr.lsr) if rr.lsr != 0 else None
+            if sent is not None:
+                last_rtt_ms = rtt_from_monotonic(sent, arrival, rr.dlsr)
+
+            if controller is not None:
+                decision = controller.evaluate(rr.fraction_lost)
+                if decision.force_keyframe:
+                    pending_force_idr = True
+                if decision.new_bitrate != encoder.config.bitrate:
+                    encoder.update_bitrate(decision.new_bitrate)
+                    print(f"[RTCP ADAPT] Nouveau bitrate : {decision.new_bitrate} bps ({decision.reason})")
 
     try:
         while True:
@@ -153,6 +196,7 @@ def run_sender(args: argparse.Namespace) -> None:
             if frame is None:
                 break
 
+            frame_ts = rtp_clock(time.time())  # instant de capture de l'image
             annex_b = encoder.encode_bgr(frame, force_keyframe=pending_force_idr)
             pending_force_idr = False
 
@@ -161,7 +205,7 @@ def run_sender(args: argparse.Namespace) -> None:
                 for payload, marker in rtp_payloads:
                     pkt = RTPPacket(
                         sequence_number=seq_num,
-                        timestamp=rtp_ts,
+                        timestamp=frame_ts,
                         ssrc=ssrc,
                         payload=payload,
                         marker=marker,
@@ -171,50 +215,30 @@ def run_sender(args: argparse.Namespace) -> None:
                     packet_count += 1
                     octet_count += len(payload)
 
-            rtp_ts = (rtp_ts + ts_step) & 0xFFFFFFFF
             frames_in_interval += 1
 
-            # Lecture des Receiver Reports (RR) entrants sur le socket RTCP
-            while True:
-                rtcp_pkt = transport.recv_rtcp()
-                if rtcp_pkt is None:
-                    break
-                raw_rtcp, _ = rtcp_pkt
-                try:
-                    rr = RTCPReceiverReport.unpack(raw_rtcp)
-                except ValueError:
-                    continue
-
-                if rr.source_ssrc != ssrc:
-                    continue
-
-                last_rr_loss_pct = (rr.fraction_lost / 256.0) * 100.0
-                last_rr_jitter_ms = (rr.jitter / RTP_CLOCK_RATE) * 1000.0
-                if rr.lsr != 0:
-                    last_rtt_ms = compute_rtt_ms(rr.lsr, rr.dlsr)
-
-                if controller is not None:
-                    decision = controller.evaluate(rr.fraction_lost)
-                    if decision.force_keyframe:
-                        pending_force_idr = True
-                    if decision.new_bitrate != encoder.config.bitrate:
-                        encoder.update_bitrate(decision.new_bitrate)
-                        print(f"[RTCP ADAPT] Nouveau bitrate : {decision.new_bitrate} bps ({decision.reason})")
+            # Réception des Receiver Reports (RR) : drainés ici et, surtout, pendant l'attente
+            # de cadencement (pacer.wait) pour dater chaque RR à son arrivée réelle.
+            process_rtcp()
 
             # Envoi périodique du Sender Report (SR) + journalisation CSV
             now = time.monotonic()
             elapsed_interval = now - last_rtcp_time
             if elapsed_interval >= RTCP_INTERVAL_SEC:
-                msw, lsw = unix_to_ntp()
+                sr_unix = time.time()
+                msw, lsw = unix_to_ntp(sr_unix)
                 sr = RTCPSenderReport(
                     ssrc=ssrc,
                     ntp_msw=msw,
                     ntp_lsw=lsw,
-                    rtp_timestamp=rtp_ts,
+                    rtp_timestamp=rtp_clock(sr_unix),
                     packet_count=packet_count,
                     octet_count=octet_count,
                 )
                 transport.send_rtcp(sr.pack())
+                sr_sent_mono[ntp_compact_32(msw, lsw)] = time.monotonic()
+                if len(sr_sent_mono) > 16:
+                    sr_sent_mono.pop(next(iter(sr_sent_mono)))
 
                 fps_real = frames_in_interval / elapsed_interval
                 if logger is not None:
@@ -240,10 +264,8 @@ def run_sender(args: argparse.Namespace) -> None:
                 frames_in_interval = 0
                 last_rtcp_time = now
 
-            # Cadencement pour respecter le framerate cible
-            sleep_sec = frame_interval - (time.monotonic() - loop_start)
-            if sleep_sec > 0:
-                time.sleep(sleep_sec)
+            # Cadencement à échéances absolues (pas de dérive cumulative)
+            pacer.wait(transport.rtcp_sock, process_rtcp)
 
     except KeyboardInterrupt:
         print("\n[ÉMETTEUR] Arrêt demandé par l'utilisateur.")

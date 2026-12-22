@@ -15,6 +15,8 @@ from .rtcp import (
     RTCPSessionStats,
     compute_rtt_ms,
     ntp_compact_32,
+    ntp_to_unix,
+    rtt_from_monotonic,
     unix_to_ntp,
 )
 from .rtp import RTPPacket
@@ -33,5 +35,7 @@ __all__ = [
     "RTCP_PT_RR",
     "unix_to_ntp",
     "ntp_compact_32",
+    "ntp_to_unix",
+    "rtt_from_monotonic",
     "compute_rtt_ms",
 ]

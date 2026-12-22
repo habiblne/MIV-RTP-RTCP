@@ -68,3 +68,44 @@ class TestRTCP(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCaptureTime(unittest.TestCase):
+    def test_capture_unix_from_sender_report(self) -> None:
+        from src.protocol.rtcp import ntp_to_unix
+
+        msw, lsw = unix_to_ntp(1_700_000_000.25)
+        self.assertAlmostEqual(ntp_to_unix(msw, lsw), 1_700_000_000.25, places=6)
+
+        stats = RTCPSessionStats(clock_rate=90_000)
+        self.assertIsNone(stats.capture_unix(1000))
+        sr = RTCPSenderReport(1, msw, lsw, rtp_timestamp=0xFFFFFF00, packet_count=0, octet_count=0)
+        stats.record_sr(sr, recv_time=0.0)
+        # 0.1 s plus tard (9000 ticks), avec passage du compteur 32 bits
+        ts = (0xFFFFFF00 + 9000) & 0xFFFFFFFF
+        self.assertAlmostEqual(stats.capture_unix(ts), 1_700_000_000.35, places=5)
+        # timestamp antérieur au SR
+        self.assertAlmostEqual(stats.capture_unix(0xFFFFFF00 - 90_000), 1_699_999_999.25, places=5)
+
+
+class TestMonotonicRTT(unittest.TestCase):
+    def test_rtt_subtracts_receiver_hold_time(self) -> None:
+        from src.protocol.rtcp import rtt_from_monotonic
+
+        # SR envoyé à t=100,000 ; RR reçu à t=100,060 ; le récepteur l'a gardé 50 ms
+        dlsr = int(0.050 * 65536)
+        self.assertAlmostEqual(rtt_from_monotonic(100.000, 100.060, dlsr), 10.0, places=1)
+
+    def test_rtt_is_independent_of_remote_clock_offset(self) -> None:
+        from src.protocol.rtcp import rtt_from_monotonic
+
+        # DLSR est une durée : un décalage d'horloge de l'autre machine ne change rien
+        dlsr = int(0.020 * 65536)
+        self.assertAlmostEqual(
+            rtt_from_monotonic(5.0, 5.030, dlsr), rtt_from_monotonic(1e6, 1e6 + 0.030, dlsr), places=3
+        )
+
+    def test_rtt_never_negative(self) -> None:
+        from src.protocol.rtcp import rtt_from_monotonic
+
+        self.assertEqual(rtt_from_monotonic(1.0, 1.001, int(0.5 * 65536)), 0.0)

@@ -120,6 +120,8 @@ def run_campaign(duration_sec: float = 6.0, base_port: int = 5010) -> None:
         avg_kbps = _mean([r["kbps_recv"] for r in steady])
         avg_loss = _mean([r["fraction_lost_pct"] for r in steady])
         avg_jitter = _mean([r["jitter_ms"] for r in steady])
+        avg_latency = _mean([r.get("latency_ms_avg", 0.0) for r in steady])
+        max_latency = max([r.get("latency_ms_max", 0.0) for r in steady], default=0.0)
 
         summary_rows.append(
             {
@@ -131,11 +133,13 @@ def run_campaign(duration_sec: float = 6.0, base_port: int = 5010) -> None:
                 "avg_kbps_recv": f"{avg_kbps:.2f}",
                 "avg_loss_pct": f"{avg_loss:.2f}",
                 "avg_jitter_ms": f"{avg_jitter:.2f}",
+                "avg_latency_ms": f"{avg_latency:.2f}",
+                "max_latency_ms": f"{max_latency:.2f}",
             }
         )
         print(
             f"  -> FPS moyen={avg_fps:.1f} | Débit={avg_kbps:.1f} kbps | "
-            f"Perte={avg_loss:.1f}% | Gigue={avg_jitter:.2f} ms"
+            f"Perte={avg_loss:.1f}% | Gigue={avg_jitter:.2f} ms | Latence={avg_latency:.1f} ms"
         )
 
     summary_csv = campaign_dir / "summary.csv"

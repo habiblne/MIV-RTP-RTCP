@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import random
+import select
 import time
 
 from src.config import RTCP_INTERVAL_SEC, RTP_CLOCK_RATE, RTP_PORT
@@ -73,6 +74,8 @@ def run_receiver(args: argparse.Namespace) -> None:
                 "jb_reordered",
                 "jb_dropped_late",
                 "frames_decoded",
+                "latency_ms_avg",
+                "latency_ms_max",
             ],
         )
         if csv_path
@@ -89,6 +92,11 @@ def run_receiver(args: argparse.Namespace) -> None:
     frames_in_interval = 0
     total_frames_decoded = 0
     bytes_in_interval = 0
+    lat_sum_ms = 0.0
+    lat_max_ms = 0.0
+    lat_count = 0
+    lat_avg_display = 0.0
+    lat_max_display = 0.0
 
     fps_display = 0.0
     kbps_display = 0.0
@@ -102,8 +110,15 @@ def run_receiver(args: argparse.Namespace) -> None:
             if args.duration > 0 and (now - start_time) >= args.duration:
                 break
 
+            # Attente active sur les deux sockets : un SR ou un paquet RTP est traité dès qu'il
+            # arrive (et non après un timeout fixe), ce qui date le SR au plus près (DLSR/RTT).
+            readable, _, _ = select.select(
+                [transport.rtp_sock, transport.rtcp_sock], [], [], 0.005
+            )
+            now = time.monotonic()  # relevé après l'attente : horodatage d'arrivée fidèle
+
             # 1. Réception des Sender Reports (SR) sur le port RTCP
-            while True:
+            while transport.rtcp_sock in readable:
                 rtcp_pkt = transport.recv_rtcp()
                 if rtcp_pkt is None:
                     break
@@ -114,10 +129,12 @@ def run_receiver(args: argparse.Namespace) -> None:
                     continue
                 sender_ssrc = sr.ssrc
                 sender_rtcp_addr = src_addr
-                stats.record_sr(sr, recv_time=now)
+                stats.record_sr(sr, recv_time=time.monotonic())
 
             # 2. Réception des paquets RTP disponibles (vidage du buffer socket)
             for _ in range(64):
+                if select.select([transport.rtp_sock], [], [], 0)[0] == []:
+                    break
                 rtp_pkt = transport.recv_rtp()
                 if rtp_pkt is None:
                     break
@@ -146,6 +163,14 @@ def run_receiver(args: argparse.Namespace) -> None:
                     continue
 
                 decoded_frames = decoder.decode(annex_b)
+                # Latence de bout en bout (capture -> fin de décodage). Horloges émetteur et
+                # récepteur supposées synchronisées (même machine, ou NTP/PTP entre A et B).
+                capture_unix = stats.capture_unix(pkt.timestamp)
+                if decoded_frames and capture_unix is not None:
+                    lat_ms = (time.time() - capture_unix) * 1000.0
+                    lat_sum_ms += lat_ms
+                    lat_max_ms = max(lat_max_ms, lat_ms)
+                    lat_count += 1
                 for frame_bgr in decoded_frames:
                     frames_in_interval += 1
                     total_frames_decoded += 1
@@ -154,6 +179,7 @@ def run_receiver(args: argparse.Namespace) -> None:
                             f"FPS: {fps_display:.1f} | Debit: {kbps_display:.0f} kbps",
                             f"Perte: {loss_pct_display:.1f}% (cumul: {cum_lost_display})",
                             f"Gigue: {jitter_ms_display:.2f} ms | Reord: {jitter_buffer.packets_reordered}",
+                            f"Latence: {lat_avg_display:.1f} ms (max {lat_max_display:.1f})",
                         ]
                         if not display.show(frame_bgr, overlay_lines=overlay):
                             return
@@ -163,12 +189,14 @@ def run_receiver(args: argparse.Namespace) -> None:
             if elapsed_interval >= RTCP_INTERVAL_SEC:
                 fps_display = frames_in_interval / elapsed_interval
                 kbps_display = (bytes_in_interval * 8.0) / (elapsed_interval * 1000.0)
+                lat_avg_display = lat_sum_ms / lat_count if lat_count else 0.0
+                lat_max_display = lat_max_ms
 
                 if stats.initialized and sender_ssrc != 0:
                     rr = stats.build_receiver_report(
                         receiver_ssrc=receiver_ssrc,
                         sender_ssrc=sender_ssrc,
-                        now_sec=now,
+                        now_sec=time.monotonic(),  # instant réel d'envoi du RR (DLSR exact)
                     )
                     loss_pct_display = (rr.fraction_lost / 256.0) * 100.0
                     jitter_ms_display = (rr.jitter / RTP_CLOCK_RATE) * 1000.0
@@ -190,14 +218,19 @@ def run_receiver(args: argparse.Namespace) -> None:
                             "jb_reordered": jitter_buffer.packets_reordered,
                             "jb_dropped_late": jitter_buffer.packets_dropped_late,
                             "frames_decoded": total_frames_decoded,
+                            "latency_ms_avg": f"{lat_avg_display:.2f}",
+                            "latency_ms_max": f"{lat_max_display:.2f}",
                         }
                     )
                 print(
                     f"[t={now - start_time:6.1f}s] FPS={fps_display:4.1f} | "
                     f"Débit={kbps_display:6.1f} kbps | Pkts={stats.received} | "
                     f"Perte={loss_pct_display:.1f}% (cum={cum_lost_display}) | "
-                    f"Gigue={jitter_ms_display:.2f}ms"
+                    f"Gigue={jitter_ms_display:.2f}ms | Latence={lat_avg_display:.1f}ms"
                 )
+                lat_sum_ms = 0.0
+                lat_max_ms = 0.0
+                lat_count = 0
                 frames_in_interval = 0
                 bytes_in_interval = 0
                 last_rtcp_time = now

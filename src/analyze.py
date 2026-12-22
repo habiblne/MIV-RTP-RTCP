@@ -102,6 +102,14 @@ def plot_session(
             color="#9467bd",
             linewidth=1.8,
         )
+    if rx and any("latency_ms_avg" in r for r in rx):
+        ax3.plot(
+            [r["elapsed_s"] for r in rx],
+            [r.get("latency_ms_avg", 0.0) for r in rx],
+            label="Latence bout en bout (ms)",
+            color="#17becf",
+            linewidth=1.8,
+        )
     if tx:
         ax3.plot(
             [r["elapsed_s"] for r in tx],
