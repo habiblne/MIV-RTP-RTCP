@@ -102,6 +102,7 @@ class VideoDisplay:
 
     def __init__(self, window_name: str = "Recepteur RTP/H.264") -> None:
         self.window_name = window_name
+        self._shown = False
 
     def show(self, frame_bgr: np.ndarray, overlay_lines: list[str] | None = None) -> bool:
         """Affiche l'image et retourne False si l'utilisateur appuie sur 'q' ou ESC."""
@@ -123,8 +124,11 @@ class VideoDisplay:
                 )
 
         cv2.imshow(self.window_name, img)
+        self._shown = True
         key = cv2.waitKey(1) & 0xFF
         return key not in (ord("q"), 27)
 
     def close(self) -> None:
-        cv2.destroyWindow(self.window_name)
+        if self._shown:
+            cv2.destroyWindow(self.window_name)
+            self._shown = False

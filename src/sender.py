@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import argparse
 import random
+import select
+import socket
 import time
 
 from src.config import (
@@ -19,7 +21,7 @@ from src.config import (
     VIDEO_WIDTH,
 )
 from src.media import H264Encoder, H264EncoderConfig, VideoSource
-from src.metrics import CSVLogger, RTCPBitrateController
+from src.metrics import CSVLogger, RTCPBitrateController, measurement
 from src.network import NetworkImpairment, RTPTransport
 from src.pacing import FramePacer
 from src.protocol import (
@@ -73,15 +75,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
 def run_sender(args: argparse.Namespace) -> None:
     ssrc = random.randint(1, 0xFFFFFFFF)
     seq_num = random.randint(0, 0xFFFF)
-    rtp_ts = random.randint(0, 0xFFFFFFFF)
-    rtp_base_ts = rtp_ts
-    t0_unix = time.time()
+    rtp_base_ts = random.randint(0, 0xFFFFFFFF)
+    t0_mono = time.monotonic()
 
-    def rtp_clock(unix_sec: float) -> int:
-        """Timestamp RTP dérivé de l'horloge de capture (et non d'un simple compteur)."""
-        return (rtp_base_ts + int((unix_sec - t0_unix) * RTP_CLOCK_RATE)) & 0xFFFFFFFF
-
-    frame_ts = rtp_ts
+    def rtp_clock(mono_sec: float) -> int:
+        """Horloge média indépendante des corrections de l'heure système."""
+        return (rtp_base_ts + int((mono_sec - t0_mono) * RTP_CLOCK_RATE)) & 0xFFFFFFFF
 
     source = VideoSource(
         source=_parse_source(args.source),
@@ -147,9 +146,8 @@ def run_sender(args: argparse.Namespace) -> None:
     octet_count = 0
     pending_force_idr = False
 
-    last_rr_loss_pct = 0.0
-    last_rr_jitter_ms = 0.0
-    last_rtt_ms = 0.0
+    last_rr_loss_pct = last_rr_jitter_ms = last_rtt_ms = None
+    peer = (socket.gethostbyname(args.dest_ip), transport.remote_rtcp_port)
     pacer = FramePacer(args.fps)
 
     sr_sent_mono: dict[int, float] = {}  # LSR (32 bits NTP centraux) -> instant d'envoi (monotonic)
@@ -157,12 +155,14 @@ def run_sender(args: argparse.Namespace) -> None:
     def process_rtcp() -> None:
         """Lit tous les RR en attente ; horodate chacun dès sa lecture (monotonic)."""
         nonlocal last_rr_loss_pct, last_rr_jitter_ms, last_rtt_ms, pending_force_idr
-        while True:
+        while select.select([transport.rtcp_sock], [], [], 0)[0]:
             rtcp_pkt = transport.recv_rtcp()
             arrival = time.monotonic()
             if rtcp_pkt is None:
                 return
-            raw_rtcp, _ = rtcp_pkt
+            raw_rtcp, addr = rtcp_pkt
+            if addr != peer:
+                continue
             try:
                 rr = RTCPReceiverReport.unpack(raw_rtcp)
             except ValueError:
@@ -175,7 +175,8 @@ def run_sender(args: argparse.Namespace) -> None:
             # RTT = (arrivée RR - envoi du SR identifié par LSR) - DLSR, tout en monotonic :
             # aucune dépendance aux horloges murales ni à leur synchronisation.
             sent = sr_sent_mono.get(rr.lsr) if rr.lsr != 0 else None
-            if sent is not None:
+            last_rtt_ms = None
+            if sent is not None and arrival - sent >= rr.dlsr / 65536.0:
                 last_rtt_ms = rtt_from_monotonic(sent, arrival, rr.dlsr)
 
             if controller is not None:
@@ -196,7 +197,7 @@ def run_sender(args: argparse.Namespace) -> None:
             if frame is None:
                 break
 
-            frame_ts = rtp_clock(time.time())  # instant de capture de l'image
+            frame_ts = rtp_clock(time.monotonic())  # instant de capture de l'image
             annex_b = encoder.encode_bgr(frame, force_keyframe=pending_force_idr)
             pending_force_idr = False
 
@@ -225,18 +226,21 @@ def run_sender(args: argparse.Namespace) -> None:
             now = time.monotonic()
             elapsed_interval = now - last_rtcp_time
             if elapsed_interval >= RTCP_INTERVAL_SEC:
+                sr_mono = time.monotonic()
                 sr_unix = time.time()
                 msw, lsw = unix_to_ntp(sr_unix)
                 sr = RTCPSenderReport(
                     ssrc=ssrc,
                     ntp_msw=msw,
                     ntp_lsw=lsw,
-                    rtp_timestamp=rtp_clock(sr_unix),
+                    rtp_timestamp=rtp_clock(sr_mono),
                     packet_count=packet_count,
                     octet_count=octet_count,
                 )
-                transport.send_rtcp(sr.pack())
-                sr_sent_mono[ntp_compact_32(msw, lsw)] = time.monotonic()
+                sr_bytes = sr.pack()
+                sent_at = time.monotonic()
+                transport.send_rtcp(sr_bytes)
+                sr_sent_mono[ntp_compact_32(msw, lsw)] = sent_at
                 if len(sr_sent_mono) > 16:
                     sr_sent_mono.pop(next(iter(sr_sent_mono)))
 
@@ -251,16 +255,17 @@ def run_sender(args: argparse.Namespace) -> None:
                             "packets_sent": packet_count,
                             "octets_sent": octet_count,
                             "sim_dropped": transport.simulator.dropped_count,
-                            "rr_loss_pct": f"{last_rr_loss_pct:.2f}",
-                            "rr_jitter_ms": f"{last_rr_jitter_ms:.2f}",
-                            "rtt_ms": f"{last_rtt_ms:.2f}",
+                            "rr_loss_pct": measurement(last_rr_loss_pct),
+                            "rr_jitter_ms": measurement(last_rr_jitter_ms),
+                            "rtt_ms": measurement(last_rtt_ms),
                         }
                     )
                 print(
                     f"[t={now - start_time:6.1f}s] FPS={fps_real:4.1f} | "
                     f"Br={encoder.config.bitrate // 1000} kbps | Pkts={packet_count} | "
-                    f"Perte(RR)={last_rr_loss_pct:.1f}% | Gigue={last_rr_jitter_ms:.2f}ms | RTT={last_rtt_ms:.1f}ms"
+                    f"Perte(RR)={measurement(last_rr_loss_pct, 'N/A')}% | Gigue={measurement(last_rr_jitter_ms, 'N/A')}ms | RTT={measurement(last_rtt_ms, 'N/A')}ms"
                 )
+                last_rr_loss_pct = last_rr_jitter_ms = last_rtt_ms = None
                 frames_in_interval = 0
                 last_rtcp_time = now
 

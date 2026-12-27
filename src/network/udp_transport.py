@@ -181,10 +181,18 @@ class RTPTransport:
 
     def recv_rtp(self, bufsize: int = 4096) -> tuple[bytes, tuple[str, int]] | None:
         """Reçoit un paquet RTP ou retourne None en cas de timeout."""
+        return self._receive(self.rtp_sock, bufsize)
+
+    @staticmethod
+    def _receive(sock: socket.socket, bufsize: int) -> tuple[bytes, tuple[str, int]] | None:
         try:
-            data, addr = self.rtp_sock.recvfrom(bufsize)
-            return data, addr
+            return sock.recvfrom(bufsize)
         except (TimeoutError, BlockingIOError):
+            return None
+        except ConnectionResetError as exc:
+            # Windows signale un port UDP distant fermé à la lecture suivante.
+            if getattr(exc, "winerror", None) != 10054:
+                raise
             return None
 
     def send_rtcp(self, data: bytes, addr: tuple[str, int] | None = None) -> None:
@@ -198,11 +206,7 @@ class RTPTransport:
 
     def recv_rtcp(self, bufsize: int = 2048) -> tuple[bytes, tuple[str, int]] | None:
         """Reçoit un paquet RTCP ou retourne None en cas de timeout."""
-        try:
-            data, addr = self.rtcp_sock.recvfrom(bufsize)
-            return data, addr
-        except (TimeoutError, BlockingIOError):
-            return None
+        return self._receive(self.rtcp_sock, bufsize)
 
     def close(self) -> None:
         """Ferme proprement les sockets et le thread d'envoi différé."""

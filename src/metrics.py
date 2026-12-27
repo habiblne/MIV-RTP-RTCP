@@ -9,6 +9,11 @@ from pathlib import Path
 from typing import Any
 
 
+def measurement(value: float | None, missing: str = "") -> str:
+    """Champ CSV vide ou indication à l'écran en l'absence de mesure."""
+    return missing if value is None else f"{value:.2f}"
+
+
 class CSVLogger:
     """Enregistre les métriques temps réel dans un fichier CSV."""
 

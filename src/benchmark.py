@@ -10,6 +10,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from src.metrics import measurement
 from src.analyze import _read_csv, plot_campaign_summary, plot_session
 
 
@@ -41,6 +42,11 @@ DEFAULT_SCENARIOS = [
 
 def _mean(values: list[float]) -> float:
     return sum(values) / len(values) if values else 0.0
+
+
+def _optional_mean(rows: list[dict[str, float]], key: str) -> float | None:
+    values = [row[key] for row in rows if key in row]
+    return _mean(values) if values else None
 
 
 def run_campaign(duration_sec: float = 6.0, base_port: int = 5010) -> None:
@@ -118,10 +124,10 @@ def run_campaign(duration_sec: float = 6.0, base_port: int = 5010) -> None:
         steady = rx_data[1:] if len(rx_data) > 2 else rx_data
         avg_fps = _mean([r["fps_decoded"] for r in steady])
         avg_kbps = _mean([r["kbps_recv"] for r in steady])
-        avg_loss = _mean([r["fraction_lost_pct"] for r in steady])
-        avg_jitter = _mean([r["jitter_ms"] for r in steady])
-        avg_latency = _mean([r.get("latency_ms_avg", 0.0) for r in steady])
-        max_latency = max([r.get("latency_ms_max", 0.0) for r in steady], default=0.0)
+        avg_loss = _optional_mean(steady, "fraction_lost_pct")
+        avg_jitter = _optional_mean(steady, "jitter_ms")
+        avg_latency = _optional_mean(steady, "latency_ms_avg")
+        max_latency = max((r["latency_ms_max"] for r in steady if "latency_ms_max" in r), default=None)
 
         summary_rows.append(
             {
@@ -131,15 +137,15 @@ def run_campaign(duration_sec: float = 6.0, base_port: int = 5010) -> None:
                 "adapt_rtcp": str(sc.adapt_rtcp),
                 "avg_fps_decoded": f"{avg_fps:.2f}",
                 "avg_kbps_recv": f"{avg_kbps:.2f}",
-                "avg_loss_pct": f"{avg_loss:.2f}",
-                "avg_jitter_ms": f"{avg_jitter:.2f}",
-                "avg_latency_ms": f"{avg_latency:.2f}",
-                "max_latency_ms": f"{max_latency:.2f}",
+                "avg_loss_pct": measurement(avg_loss),
+                "avg_jitter_ms": measurement(avg_jitter),
+                "avg_latency_ms": measurement(avg_latency),
+                "max_latency_ms": measurement(max_latency),
             }
         )
         print(
             f"  -> FPS moyen={avg_fps:.1f} | Débit={avg_kbps:.1f} kbps | "
-            f"Perte={avg_loss:.1f}% | Gigue={avg_jitter:.2f} ms | Latence={avg_latency:.1f} ms"
+            f"Perte={measurement(avg_loss, 'N/A')}% | Gigue={avg_jitter:.2f} ms | Latence={measurement(avg_latency, 'N/A')} ms"
         )
 
     summary_csv = campaign_dir / "summary.csv"

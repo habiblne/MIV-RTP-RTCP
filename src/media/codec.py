@@ -85,7 +85,7 @@ class H264Encoder:
             "preset": cfg.preset,
             "tune": cfg.tune,
             "profile": cfg.profile,
-            "repeat-headers": "1",
+            "x264-params": "repeat-headers=1",
             # Une image I forcée doit être une vraie IDR (point de resynchronisation
             # du décodeur), pas une simple image I.
             "forced-idr": "1",

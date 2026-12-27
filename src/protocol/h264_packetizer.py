@@ -137,85 +137,75 @@ class H264Depacketizer:
         self._frame_nals: list[bytes] = []
         self._fu_buffer = bytearray()
         self._fu_active: bool = False
-        self._fu_expected_seq: int | None = None
+        self._timestamp: int | None = None
+        self._next_seq: int | None = None
+        self._damaged = False
 
     def reset(self) -> None:
-        """Réinitialise l'état de réassemblage courant."""
+        self._clear_frame()
+        self._next_seq = None
+        self._timestamp = None
+
+    def _clear_frame(self) -> None:
         self._frame_nals.clear()
         self._fu_buffer.clear()
         self._fu_active = False
-        self._fu_expected_seq = None
-
-    def _abort_fu(self) -> None:
-        self._fu_buffer.clear()
-        self._fu_active = False
-        self._fu_expected_seq = None
+        self._damaged = False
 
     def push_packet(
-        self, payload: bytes, marker: bool, sequence_number: int
+        self, payload: bytes, marker: bool, sequence_number: int, timestamp: int | None = None
     ) -> bytes | None:
-        """Traite un payload RTP reçu.
+        """Une seule image par timestamp. En cas de doute, abandonner toute l'image."""
+        if timestamp != self._timestamp:
+            self._clear_frame()  # Marqueur précédent perdu : ne jamais mélanger deux images.
+            self._timestamp = timestamp
+        if self._next_seq is not None and sequence_number != self._next_seq:
+            # Même en début d'image, le trou peut cacher ses premières tranches.
+            self._damaged = True
+        self._next_seq = (sequence_number + 1) & 0xFFFF
 
-        Retourne une image complète au format Annex B lorsque ``marker`` est True
-        et qu'au moins une NAL valide a été assemblée, sinon ``None``.
-        """
-        if not payload:
-            if marker:
-                return self._flush_frame()
+        if not self._damaged and not self._append_payload(payload):
+            self._damaged = True
+        if not marker:
             return None
 
-        pkt_nal_type = payload[0] & 0x1F
+        frame = None
+        if not self._damaged and not self._fu_active and any(
+            nal_type(nal) in (NAL_TYPE_NON_IDR, NAL_TYPE_IDR) for nal in self._frame_nals
+        ):
+            frame = b"".join(ANNEX_B_START_CODE_4 + nal for nal in self._frame_nals)
+        self._clear_frame()
+        return frame
 
-        if 1 <= pkt_nal_type <= 23:
-            # Single NAL Unit : si un FU-A était resté ouvert (perte de fin), on l'abandonne
-            if self._fu_active:
-                self._abort_fu()
+    def _append_payload(self, payload: bytes) -> bool:
+        if not payload or payload[0] & 0x80:
+            return False
+        kind = nal_type(payload)
+        if 1 <= kind <= 23:
+            if self._fu_active or len(payload) < 2:
+                return False
             self._frame_nals.append(payload)
+            return True
+        if kind != NAL_TYPE_FU_A or len(payload) < 2:
+            return False
 
-        elif pkt_nal_type == NAL_TYPE_FU_A:
-            if len(payload) < 2:
-                self._abort_fu()
-                return self._flush_frame() if marker else None
-
-            fu_indicator = payload[0]
-            fu_header = payload[1]
-            is_start = bool(fu_header & 0x80)
-            is_end = bool(fu_header & 0x40)
-            orig_type = fu_header & 0x1F
-            frag_data = payload[2:]
-
-            if is_start:
-                # Début d'une nouvelle NAL fragmentée
-                self._fu_buffer.clear()
-                reconstructed_nal_header = (fu_indicator & 0xE0) | orig_type
-                self._fu_buffer.append(reconstructed_nal_header)
-                self._fu_buffer.extend(frag_data)
-                self._fu_active = True
-                self._fu_expected_seq = (sequence_number + 1) & 0xFFFF
-            elif self._fu_active:
-                if self._fu_expected_seq is not None and sequence_number != self._fu_expected_seq:
-                    # Discontinuité détectée : un fragment intermédiaire a été perdu
-                    self._abort_fu()
-                else:
-                    self._fu_buffer.extend(frag_data)
-                    self._fu_expected_seq = (sequence_number + 1) & 0xFFFF
-                    if is_end:
-                        self._frame_nals.append(bytes(self._fu_buffer))
-                        self._abort_fu()
-        else:
-            # Autres types non utilisés (STAP-A, etc.) ignorés proprement
-            pass
-
-        if marker:
-            return self._flush_frame()
-        return None
-
-    def _flush_frame(self) -> bytes | None:
-        if self._fu_active:
-            # Image terminée alors qu'un FU-A n'a jamais reçu son bit E
-            self._abort_fu()
-        if not self._frame_nals:
-            return None
-        annex_b = b"".join(ANNEX_B_START_CODE_4 + nal for nal in self._frame_nals)
-        self._frame_nals.clear()
-        return annex_b
+        start, end = bool(payload[1] & 0x80), bool(payload[1] & 0x40)
+        original = payload[1] & 0x1F
+        if (start and end) or not 1 <= original <= 23:
+            return False
+        header = (payload[0] & 0xE0) | original
+        if start:
+            if self._fu_active:
+                return False
+            self._fu_buffer.append(header)
+            self._fu_active = True
+        elif not self._fu_active or header != self._fu_buffer[0]:
+            return False
+        self._fu_buffer.extend(payload[2:])
+        if end:
+            if len(self._fu_buffer) < 2:
+                return False
+            self._frame_nals.append(bytes(self._fu_buffer))
+            self._fu_buffer.clear()
+            self._fu_active = False
+        return True

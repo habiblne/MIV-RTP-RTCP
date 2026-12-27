@@ -235,7 +235,9 @@ class RTCPSessionStats:
         arrival_rtp_units = int(arrival_sec * self.clock_rate)
         transit = arrival_rtp_units - rtp_timestamp
         if self._last_transit is not None:
-            d = abs(transit - self._last_transit)
+            # Différence signée sur 32 bits, y compris au bouclage RTP.
+            delta = (transit - self._last_transit) & 0xFFFFFFFF
+            d = min(delta, (1 << 32) - delta)
             self.jitter += (d - self.jitter) / 16.0
         self._last_transit = transit
 

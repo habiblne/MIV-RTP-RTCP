@@ -80,7 +80,7 @@ def plot_session(
     if rx:
         ax2_loss.plot(
             [r["elapsed_s"] for r in rx],
-            [r["fraction_lost_pct"] for r in rx],
+            [r.get("fraction_lost_pct", float("nan")) for r in rx],
             label="Perte RTCP (%)",
             color="#d62728",
             linestyle=":",
@@ -97,7 +97,7 @@ def plot_session(
     if rx:
         ax3.plot(
             [r["elapsed_s"] for r in rx],
-            [r["jitter_ms"] for r in rx],
+            [r.get("jitter_ms", float("nan")) for r in rx],
             label="Gigue RFC 3550 (ms)",
             color="#9467bd",
             linewidth=1.8,
@@ -105,7 +105,7 @@ def plot_session(
     if rx and any("latency_ms_avg" in r for r in rx):
         ax3.plot(
             [r["elapsed_s"] for r in rx],
-            [r.get("latency_ms_avg", 0.0) for r in rx],
+            [r.get("latency_ms_avg", float("nan")) for r in rx],
             label="Latence bout en bout (ms)",
             color="#17becf",
             linewidth=1.8,
@@ -113,7 +113,7 @@ def plot_session(
     if tx:
         ax3.plot(
             [r["elapsed_s"] for r in tx],
-            [r["rtt_ms"] for r in tx],
+            [r.get("rtt_ms", float("nan")) for r in tx],
             label="RTT mesuré via RTCP (ms)",
             color="#8c564b",
             linestyle="-.",
@@ -142,7 +142,7 @@ def plot_campaign_summary(summary_csv: Path, output_path: Path) -> Path:
     labels = [r["scenario"] for r in rows]
     fps_vals = [float(r["avg_fps_decoded"]) for r in rows]
     kbps_vals = [float(r["avg_kbps_recv"]) for r in rows]
-    loss_vals = [float(r["avg_loss_pct"]) for r in rows]
+    loss_vals = [float(r["avg_loss_pct"] or "nan") for r in rows]
 
     fig, axes = plt.subplots(1, 3, figsize=(13, 4.5))
     fig.suptitle("Comparatif des scénarios (Compression & Dégradation réseau)", fontweight="bold")
