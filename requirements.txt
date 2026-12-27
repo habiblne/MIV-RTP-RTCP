@@ -1,4 +1,17 @@
-av>=12.0.0
-opencv-python>=4.9.0
-matplotlib>=3.8.0
-pytest>=8.0.0
+# Windows x64, CPython 3.13.14. Tests avec unittest.
+av==19.1.0
+numpy==2.5.4
+opencv-python==5.0.0.93
+matplotlib==3.11.2
+
+# Dépendances de Matplotlib et de python-dateutil
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.67.0
+kiwisolver==1.5.1
+packaging==26.0
+pillow==12.1.1
+pyparsing==3.3.3
+python-dateutil==3.0.0
+six==1.17.0
+tzdata==2026.3
