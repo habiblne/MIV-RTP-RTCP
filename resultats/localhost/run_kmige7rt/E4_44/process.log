@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 301, in <module>
+    main()
+    ~~~~^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 297, in main
+    run_sender(args)
+    ~~~~~~~~~~^^^^^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 92, in run_sender
+    encoder = H264Encoder(
+        H264EncoderConfig(
+    ...<5 lines>...
+        )
+    )
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\media\codec.py", line 64, in __init__
+    self._codec = self._create_context(self.config)
+                  ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\media\codec.py", line 93, in _create_context
+    codec.open()
+    ~~~~~~~~~~^^
+  File "generated/av/codec/context.py", line 366, in av.codec.context.CodecContext.open
+  File "generated/av/codec/context.py", line 404, in av.codec.context.CodecContext.open
+  File "generated/av/error.py", line 414, in av.error.err_check
+av.error.ExternalError: [Errno 542398533] Generic error in an external library: 'avcodec_open2("libx264", {\'preset\': \'ultrafast\', \'tune\': \'zerolatency\', \'profile\': \'baseline\', \'x264-params\': \'repeat-headers=1\', \'forced-idr\': \'1\'})'
+x264 [error]: malloc of size 1228800 failed

@@ -1,0 +1,7 @@
+Traceback (most recent call last):
+  File "%USERPROFILE%\Desktop\projet_multi\Phase08_localhost/campaign.py", line 44, in <module>
+    tx,rx=_launch(out/label,sc,port,900,seed)
+          ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\benchmark.py", line 136, in _launch
+    raise RuntimeError(f"Échec TX={tx_status}, RX={rx_status} : {folder}")
+RuntimeError: Échec TX=1, RX=None : %USERPROFILE%\Desktop\projet_multi\Phase08_localhost\run_kmige7rt\E3_42

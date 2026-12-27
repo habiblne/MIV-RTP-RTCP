@@ -1,0 +1,1 @@
+elapsed_s,fps,frames_input,bitrate_bps,gop_size,packets_sent,octets_sent,sim_dropped,rr_loss_pct,rr_jitter_ms,rtt_ms

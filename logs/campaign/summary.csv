@@ -1,6 +1,0 @@
-scenario,gop,loss_cfg_pct,adapt_rtcp,avg_fps_decoded,avg_kbps_recv,avg_loss_pct,avg_jitter_ms
-gop10_clean,10,0.0,False,26.37,482.33,0.00,0.47
-gop30_clean,30,0.0,False,26.86,352.29,0.00,0.41
-gop90_clean,90,0.0,False,26.35,232.94,0.00,0.49
-loss5_no_adapt,30,5.0,False,16.93,352.25,3.51,0.53
-loss5_adapt_rtcp,30,5.0,True,27.27,303.81,3.32,0.79

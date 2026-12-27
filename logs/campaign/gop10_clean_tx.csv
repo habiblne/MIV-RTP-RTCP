@@ -1,3 +1,0 @@
-elapsed_s,fps,bitrate_bps,gop_size,packets_sent,octets_sent,sim_dropped,rr_loss_pct,rr_jitter_ms,rtt_ms
-1.01,26.75,800000,10,211,53790,0,0.00,0.00,0.00
-2.03,27.33,800000,10,436,117460,0,0.00,0.54,14.51

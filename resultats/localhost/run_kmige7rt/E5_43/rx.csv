@@ -1,0 +1,1 @@
+elapsed_s,fps_decoded,interval_s,interval_bytes,latency_count,frames_seen,frames_assembled,kbps_recv,packets_recv,cum_lost,fraction_lost_pct,jitter_ms,jb_reordered,jb_dropped_late,frames_decoded,latency_ms_avg,latency_ms_max

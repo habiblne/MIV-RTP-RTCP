@@ -1,0 +1,87 @@
+{
+  "start": "2026-12-27T14:53:58.211341+01:00",
+  "host": "Windows-11-10.0.26100-SP0",
+  "cpu": "Intel64 Family 6 Model 142 Stepping 10, GenuineIntel",
+  "logical_cpu": 8,
+  "python": "3.13.14 (tags/v3.13.14:fd17997, Jun 10 2026, 13:03:48) [MSC v.1944 64 bit (AMD64)]",
+  "revision": "a699280db2a65a4e389bcbbeb746c8a6f8b9ebae",
+  "status": "",
+  "network": "localhost 127.0.0.1 only",
+  "source": "synthetic 640x480 30fps libx264 baseline ultrafast zerolatency",
+  "frames": 900,
+  "warmup_s": 3,
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "scenarios": {
+    "E1": {
+      "name": "gop10_clean",
+      "bitrate": 800000,
+      "gop": 10,
+      "loss": 0.0,
+      "jitter_ms": 0.0,
+      "adapt_rtcp": false
+    },
+    "E2": {
+      "name": "gop30_clean",
+      "bitrate": 800000,
+      "gop": 30,
+      "loss": 0.0,
+      "jitter_ms": 0.0,
+      "adapt_rtcp": false
+    },
+    "E3": {
+      "name": "gop90_clean",
+      "bitrate": 800000,
+      "gop": 90,
+      "loss": 0.0,
+      "jitter_ms": 0.0,
+      "adapt_rtcp": false
+    },
+    "E4": {
+      "name": "loss5_no_adapt",
+      "bitrate": 800000,
+      "gop": 30,
+      "loss": 0.05,
+      "jitter_ms": 0.0,
+      "adapt_rtcp": false
+    },
+    "E5": {
+      "name": "loss5_adapt_rtcp",
+      "bitrate": 800000,
+      "gop": 30,
+      "loss": 0.05,
+      "jitter_ms": 0.0,
+      "adapt_rtcp": true
+    },
+    "J15": {
+      "name": "gop30_jitter15",
+      "bitrate": 800000,
+      "gop": 30,
+      "loss": 0.0,
+      "jitter_ms": 15,
+      "adapt_rtcp": false
+    }
+  },
+  "buffer_ms": 40,
+  "packages": {
+    "av": "19.1.0",
+    "numpy": "2.5.4",
+    "opencv-python": "5.0.0.93",
+    "matplotlib": "3.11.2",
+    "contourpy": "1.4.0",
+    "cycler": "0.12.1",
+    "fonttools": "4.67.0",
+    "kiwisolver": "1.5.1",
+    "packaging": "26.0",
+    "pillow": "12.1.1",
+    "pyparsing": "3.3.3",
+    "python-dateutil": "3.0.0",
+    "six": "1.17.0",
+    "tzdata": "2026.3"
+  }
+}

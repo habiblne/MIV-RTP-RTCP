@@ -2,6 +2,26 @@
 
 Projet de Communication Multimédia, USTHB MIV. A envoie la vidéo à B en RTP/UDP. Les deux machines échangent des rapports RTCP. **La validation physique sur câble reste à effectuer.**
 
+**Mahdi Medjkoun et Laggoune Habib Allah** · USTHB · M1 MIV · 2026/2027  
+Module Communication Multimédia · Pr Slimane Larabi
+
+## Rapport et mesures
+
+- [Rapport provisoire (PDF)](rapport/Rapport_MIV_09B.pdf) · [Version modifiable (Word)](rapport/Rapport_MIV_09B.docx)
+- [Résultats sur boucle locale](resultats/localhost/RESULTATS.md) · [Instructions de reproduction](resultats/localhost/README.md)
+- [Données et figures](resultats/localhost/tables_qhaiwbqd/) · [Premier passage](resultats/localhost/run_kmige7rt/) · [Reprise](resultats/localhost/run_trx1fv46/)
+
+Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés. La phase 07B sur deux ordinateurs reste à réaliser. Le rapport conserve les noms de dossiers de la campagne originale. Pour reproduire la section 10.2, remplacer ../Phase08_localhost/ par resultats/localhost/ depuis la racine de ce dépôt.
+
+Ce dépôt indépendant conserve l’historique du [projet initial](https://github.com/mahdzyy/PROJET-MULTI-MIV) et des [corrections validées](https://github.com/habiblne/MIV-RTP-RTCP/commit/a699280db2a65a4e389bcbbeb746c8a6f8b9ebae). La révision étudiée est a699280. Les sources, les tests et les dépendances sont identiques à cette révision.
+
+Pour obtenir le projet sur chaque poste avec Git dans PowerShell
+
+```powershell
+git clone https://github.com/habiblne/MIV-RTP-RTCP.git
+cd MIV-RTP-RTCP
+```
+
 ## 1. Installer sur les deux PC
 
 Utiliser Windows 11 et Python 3.13 x64 (version testée sur A : 3.13.14). Avant de brancher le câble, installer les dépendances avec Internet et placer la même révision du projet sur les deux PC. Dans PowerShell, ouvrir le dossier contenant `src` et `requirements.txt`. Vérifier les versions et conserver l'identifiant Git avec les résultats.
@@ -161,7 +181,7 @@ Pour l’étude hors ligne, `python -B -m src.compression_study --rd` crée un d
 ## Architecture du projet
 
 ```text
-PROJET-MULTI-MIV/
+MIV-RTP-RTCP/
 ├── requirements.txt             # Dépendances Python (av, opencv-python, numpy, matplotlib)
 ├── src/
 │   ├── config.py                # Paramètres réseau, RTP/RTCP et codec H.264
@@ -179,5 +199,7 @@ PROJET-MULTI-MIV/
 │   ├── sender.py                # Machine A : Émetteur
 │   └── receiver.py              # Machine B : Récepteur
 ├── tests/                       # Tests unitaires
-└── logs/                        # Journaux CSV et graphiques d'évaluation
+├── rapport/                     # PDF et DOCX provisoires
+├── resultats/localhost/         # Mesures, scripts et figures de la phase 08
+└── logs/                        # Créé à l’exécution, ignoré par Git
 ```

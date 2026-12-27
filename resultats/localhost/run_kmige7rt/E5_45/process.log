@@ -1,0 +1,68 @@
+[ÉMETTEUR] SSRC=0x9ded4281 -> 127.0.0.1:35438 | 640x480@30fps | bitrate=800000 bps | GOP=30
+[t=   1.0s] FPS=30.6 | Br=800 kbps | Pkts=231 | Perte(RR)=N/A% | Gigue=N/Ams | RTT=N/Ams
+[RTCP ADAPT] Nouveau bitrate : 600000 bps (decrease (loss=5.5%))
+[t=   2.0s] FPS=29.7 | Br=600 kbps | Pkts=451 | Perte(RR)=5.47% | Gigue=0.62ms | RTT=4.30ms
+[t=   3.0s] FPS=29.9 | Br=600 kbps | Pkts=670 | Perte(RR)=3.52% | Gigue=0.92ms | RTT=5.64ms
+[RTCP ADAPT] Nouveau bitrate : 450000 bps (decrease (loss=5.1%))
+[t=   4.1s] FPS=30.0 | Br=450 kbps | Pkts=896 | Perte(RR)=5.08% | Gigue=0.22ms | RTT=0.66ms
+[RTCP ADAPT] Nouveau bitrate : 337500 bps (decrease (loss=7.0%))
+[t=   5.2s] FPS=25.6 | Br=337 kbps | Pkts=1107 | Perte(RR)=7.03% | Gigue=1.36ms | RTT=66.88ms
+[t=   6.2s] FPS=25.7 | Br=337 kbps | Pkts=1297 | Perte(RR)=3.52% | Gigue=0.19ms | RTT=38.83ms
+[t=   7.2s] FPS=30.3 | Br=337 kbps | Pkts=1529 | Perte(RR)=5.86% | Gigue=0.17ms | RTT=0.75ms
+[RTCP ADAPT] Nouveau bitrate : 253125 bps (decrease (loss=5.5%))
+[t=   8.2s] FPS=29.9 | Br=253 kbps | Pkts=1745 | Perte(RR)=5.47% | Gigue=0.61ms | RTT=0.69ms
+[t=   9.3s] FPS=30.3 | Br=253 kbps | Pkts=1969 | Perte(RR)=5.08% | Gigue=0.11ms | RTT=4.54ms
+[RTCP ADAPT] Nouveau bitrate : 200000 bps (decrease (loss=6.2%))
+[t=  10.3s] FPS=30.0 | Br=200 kbps | Pkts=2182 | Perte(RR)=6.25% | Gigue=0.12ms | RTT=2.70ms
+[t=  11.3s] FPS=29.4 | Br=200 kbps | Pkts=2395 | Perte(RR)=3.52% | Gigue=0.08ms | RTT=0.83ms
+[t=  12.3s] FPS=30.6 | Br=200 kbps | Pkts=2615 | Perte(RR)=6.25% | Gigue=0.32ms | RTT=1.37ms
+[t=  13.3s] FPS=29.6 | Br=200 kbps | Pkts=2835 | Perte(RR)=3.52% | Gigue=0.46ms | RTT=5.43ms
+[t=  14.4s] FPS=30.3 | Br=200 kbps | Pkts=3055 | Perte(RR)=3.12% | Gigue=0.08ms | RTT=4.39ms
+[t=  15.4s] FPS=29.9 | Br=200 kbps | Pkts=3268 | Perte(RR)=1.95% | Gigue=0.16ms | RTT=0.34ms
+[t=  16.4s] FPS=29.6 | Br=200 kbps | Pkts=3482 | Perte(RR)=4.30% | Gigue=0.13ms | RTT=4.70ms
+[t=  17.4s] FPS=30.3 | Br=200 kbps | Pkts=3703 | Perte(RR)=4.30% | Gigue=0.31ms | RTT=5.61ms
+[t=  18.4s] FPS=30.1 | Br=200 kbps | Pkts=3925 | Perte(RR)=3.52% | Gigue=0.77ms | RTT=1.93ms
+[t=  19.5s] FPS=29.8 | Br=200 kbps | Pkts=4150 | Perte(RR)=6.25% | Gigue=0.39ms | RTT=1.01ms
+[t=  20.5s] FPS=30.3 | Br=200 kbps | Pkts=4370 | Perte(RR)=5.47% | Gigue=0.88ms | RTT=0.87ms
+[t=  21.5s] FPS=29.7 | Br=200 kbps | Pkts=4587 | Perte(RR)=5.08% | Gigue=0.84ms | RTT=12.85ms
+[t=  22.5s] FPS=29.8 | Br=200 kbps | Pkts=4800 | Perte(RR)=3.91% | Gigue=0.16ms | RTT=0.28ms
+[t=  23.5s] FPS=30.5 | Br=200 kbps | Pkts=5021 | Perte(RR)=7.03% | Gigue=0.79ms | RTT=16.11ms
+[t=  24.5s] FPS=29.8 | Br=200 kbps | Pkts=5235 | Perte(RR)=5.86% | Gigue=0.72ms | RTT=4.26ms
+[t=  25.5s] FPS=29.8 | Br=200 kbps | Pkts=5449 | Perte(RR)=4.30% | Gigue=0.13ms | RTT=0.48ms
+[t=  26.6s] FPS=30.0 | Br=200 kbps | Pkts=5671 | Perte(RR)=4.30% | Gigue=0.60ms | RTT=5.06ms
+[t=  27.6s] FPS=30.1 | Br=200 kbps | Pkts=5893 | Perte(RR)=5.86% | Gigue=0.92ms | RTT=1.42ms
+[t=  28.6s] FPS=30.2 | Br=200 kbps | Pkts=6115 | Perte(RR)=6.25% | Gigue=0.63ms | RTT=1.60ms
+[t=  29.6s] FPS=29.8 | Br=200 kbps | Pkts=6330 | Perte(RR)=4.30% | Gigue=1.83ms | RTT=7.57ms
+[t=  30.3s] FPS=30.1 | Br=200 kbps | Pkts=6475 | Perte(RR)=4.30% | Gigue=1.16ms | RTT=3.50ms
+[RÉCEPTEUR] SSRC=0x5e4b81e9 | Écoute RTP=127.0.0.1:35438 RTCP=35439 | JitterBuffer=40.0 ms
+[t=   1.0s] FPS=18.9 | Débit= 509.1 kbps | Pkts=233 | Perte=5.47% (cum=14) | Gigue=0.62ms | Latence=N/Ams
+[t=   2.0s] FPS=22.0 | Débit= 416.7 kbps | Pkts=443 | Perte=3.52% (cum=22) | Gigue=0.92ms | Latence=9.12ms
+[t=   3.0s] FPS=13.0 | Débit= 435.9 kbps | Pkts=656 | Perte=5.08% (cum=34) | Gigue=0.22ms | Latence=14.09ms
+[t=   4.0s] FPS= 1.0 | Débit= 381.8 kbps | Pkts=855 | Perte=6.25% (cum=48) | Gigue=0.70ms | Latence=3.23ms
+[t=   5.0s] FPS= 9.0 | Débit= 372.2 kbps | Pkts=1038 | Perte=7.03% (cum=62) | Gigue=1.36ms | Latence=23.89ms
+[t=   6.0s] FPS=12.9 | Débit= 375.2 kbps | Pkts=1214 | Perte=3.52% (cum=69) | Gigue=0.19ms | Latence=30.32ms
+[t=   7.0s] FPS=12.8 | Débit= 376.0 kbps | Pkts=1419 | Perte=5.86% (cum=82) | Gigue=0.17ms | Latence=8.94ms
+[t=   8.0s] FPS=10.0 | Débit= 332.8 kbps | Pkts=1624 | Perte=5.47% (cum=94) | Gigue=0.61ms | Latence=11.28ms
+[t=   9.0s] FPS= 3.0 | Débit= 295.7 kbps | Pkts=1829 | Perte=5.08% (cum=105) | Gigue=0.11ms | Latence=11.25ms
+[t=  10.1s] FPS=10.0 | Débit= 241.2 kbps | Pkts=2032 | Perte=6.25% (cum=119) | Gigue=0.12ms | Latence=8.13ms
+[t=  11.1s] FPS=13.0 | Débit= 201.7 kbps | Pkts=2244 | Perte=3.52% (cum=127) | Gigue=0.08ms | Latence=5.81ms
+[t=  12.1s] FPS= 8.9 | Débit= 186.8 kbps | Pkts=2443 | Perte=6.25% (cum=141) | Gigue=0.32ms | Latence=7.91ms
+[t=  13.1s] FPS=11.9 | Débit= 199.2 kbps | Pkts=2648 | Perte=3.52% (cum=149) | Gigue=0.46ms | Latence=5.16ms
+[t=  14.1s] FPS=21.0 | Débit= 202.1 kbps | Pkts=2854 | Perte=3.12% (cum=156) | Gigue=0.08ms | Latence=5.93ms
+[t=  15.1s] FPS=24.9 | Débit= 252.6 kbps | Pkts=3072 | Perte=1.95% (cum=161) | Gigue=0.16ms | Latence=3.99ms
+[t=  16.1s] FPS= 9.9 | Débit= 153.5 kbps | Pkts=3266 | Perte=4.30% (cum=170) | Gigue=0.13ms | Latence=11.44ms
+[t=  17.1s] FPS=14.0 | Débit= 248.4 kbps | Pkts=3481 | Perte=4.30% (cum=180) | Gigue=0.31ms | Latence=13.29ms
+[t=  18.1s] FPS=14.0 | Débit= 200.5 kbps | Pkts=3685 | Perte=3.52% (cum=188) | Gigue=0.77ms | Latence=7.39ms
+[t=  19.1s] FPS= 1.0 | Débit= 206.3 kbps | Pkts=3889 | Perte=6.25% (cum=202) | Gigue=0.39ms | Latence=2.50ms
+[t=  20.1s] FPS=15.9 | Débit= 189.2 kbps | Pkts=4090 | Perte=5.47% (cum=214) | Gigue=0.88ms | Latence=13.36ms
+[t=  21.1s] FPS=11.9 | Débit= 181.6 kbps | Pkts=4292 | Perte=5.08% (cum=225) | Gigue=0.84ms | Latence=15.25ms
+[t=  22.1s] FPS=11.0 | Débit= 222.3 kbps | Pkts=4507 | Perte=3.91% (cum=234) | Gigue=0.16ms | Latence=8.22ms
+[t=  23.1s] FPS=16.9 | Débit= 175.6 kbps | Pkts=4698 | Perte=7.03% (cum=249) | Gigue=0.79ms | Latence=20.11ms
+[t=  24.1s] FPS=11.9 | Débit= 192.8 kbps | Pkts=4899 | Perte=5.86% (cum=262) | Gigue=0.72ms | Latence=12.20ms
+[t=  25.1s] FPS=21.9 | Débit= 203.3 kbps | Pkts=5110 | Perte=4.30% (cum=272) | Gigue=0.13ms | Latence=12.52ms
+[t=  26.1s] FPS=11.0 | Débit= 195.0 kbps | Pkts=5314 | Perte=4.30% (cum=282) | Gigue=0.60ms | Latence=10.13ms
+[t=  27.1s] FPS= 6.0 | Débit= 199.7 kbps | Pkts=5516 | Perte=5.86% (cum=295) | Gigue=0.92ms | Latence=22.09ms
+[t=  28.1s] FPS=16.8 | Débit= 198.6 kbps | Pkts=5717 | Perte=6.25% (cum=309) | Gigue=0.63ms | Latence=13.07ms
+[t=  29.1s] FPS=12.0 | Débit= 201.2 kbps | Pkts=5922 | Perte=4.30% (cum=319) | Gigue=1.83ms | Latence=16.47ms
+[t=  30.1s] FPS=10.9 | Débit= 194.4 kbps | Pkts=6127 | Perte=4.30% (cum=329) | Gigue=1.16ms | Latence=15.83ms
+[t=  31.2s] FPS= 0.0 | Débit=  39.8 kbps | Pkts=6145 | Perte=5.08% (cum=330) | Gigue=0.50ms | Latence=N/Ams

@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 301, in <module>
+    main()
+    ~~~~^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 297, in main
+    run_sender(args)
+    ~~~~~~~~~~^^^^^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\sender.py", line 199, in run_sender
+    frame = source.read()
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\media\video_io.py", line 45, in read
+    return self._generate_synthetic_frame()
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "%USERPROFILE%\Desktop\projet_multi\PROJET-MULTI-MIV\src\media\video_io.py", line 62, in _generate_synthetic_frame
+    frame = np.zeros((self.height, self.width, 3), dtype=np.uint8)
+numpy._core._exceptions._ArrayMemoryError: Unable to allocate 900. KiB for an array with shape (480, 640, 3) and data type uint8
+[ÉMETTEUR] SSRC=0x1954d0e1 -> 127.0.0.1:35432 | 640x480@30fps | bitrate=800000 bps | GOP=30
