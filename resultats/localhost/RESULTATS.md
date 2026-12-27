@@ -15,7 +15,7 @@ Moyenne ± écart-type d’échantillon sur cinq graines par condition, sauf la 
 | E5 · 5 %, avec adaptation | 13,57 ± 1,86 | 236,92 ± 2,56 | 4,86 ± 0,38 | 0,43 ± 0,09 | 10,84 ± 1,08 | 5,62 ± 1,70 |
 | J15 · délai 0–15 ms | 29,70 ± 0,43 | 461,98 ± 6,88 | 0,022 ± 0,043 | 2,99 ± 0,45 | 22,19 ± 2,54 | 5,63 ± 6,99 |
 
-![Mesures du réseau local simulé](tables_qhaiwbqd/localhost.png)
+![Mesures du réseau local simulé](synthese/localhost.png)
 
 **GOP.** E1 à E3 ont décodé les 900 images de chaque essai. Le passage de 10 à 90 réduit le débit reçu de 43,5 % sur cette mire, avec moins d’images intra. La récupération après perte pour ces trois GOP n’a pas été comparée.
 
@@ -23,7 +23,7 @@ Moyenne ± écart-type d’échantillon sur cinq graines par condition, sauf la 
 
 La cible E5 est passée de 800 à 200 kbit/s dans les cinq essais. Par graine, E5 moins E4 donne −202,24 ± 6,57 kbit/s et +0,44 ± 1,08 image/s. La baisse de débit est nette. Le gain de cadence est faible face à la variabilité. La suppression aléatoire de paquets ne reproduit pas une congestion physique.
 
-![Cible et intégrité des images](tables_qhaiwbqd/adaptation.png)
+![Cible et intégrité des images](synthese/adaptation.png)
 
 **Délai variable.** Sans perte injectée, le délai aléatoire augmente la gigue et le temps d’attente. La moyenne du délai ajouté augmente aussi. Les cinq essais J15 ont reçu autant de paquets que le nombre généré sur l’essai entier. Le réordonnancement affecte les compteurs en bord de fenêtre. Pour la graine 42, le cumul de perte passe de −9 à −10, donc le taux de fenêtre est indisponible. Pour la graine 43, le cumul passe de −8 à −3 puis revient à −8 en fin d’essai. Le taux de fenêtre positif ne prouve pas une perte définitive. En moyenne, 899,6 images ont été assemblées et 875,6 décodées.
 
@@ -39,10 +39,10 @@ Clip texturé commun de 150 images, sans transport réseau. Une seule observatio
 
 Sur ce clip, le PSNR augmente légèrement avec le GOP alors que le SSIM diminue légèrement. Ces écarts ne suffisent pas à désigner un réglage universel.
 
-![Tailles des images](tables_qhaiwbqd/gop.png)
+![Tailles des images](synthese/gop.png)
 
 ## Traçabilité
 
-La [première série](run_kmige7rt/attempts.csv) a produit 13 essais complets et 17 échecs. Quatorze journaux indiquent une erreur d’allocation OpenBLAS, un autre une erreur mémoire libx264 et un autre une erreur mémoire NumPy. La cause du dernier arrêt (E4, graine 43, code 3221225773) reste indéterminée. La [reprise](run_trx1fv46/attempts.csv) a uniquement rejoué les 17 couples manquants. Les 47 tentatives sont conservées. La charge du PC a pu varier entre les séries.
+La [première série](campagne_initiale/attempts.csv) a produit 13 essais complets et 17 échecs. Quatorze journaux indiquent une erreur d’allocation OpenBLAS, un autre une erreur mémoire libx264 et un autre une erreur mémoire NumPy. La cause du dernier arrêt (E4, graine 43, code 3221225773) reste indéterminée. La [reprise](reprise_echecs/attempts.csv) a uniquement rejoué les 17 couples manquants. Les 47 tentatives sont conservées. La charge du PC a pu varier entre les séries.
 
-[Essais et chemins des données brutes](tables_qhaiwbqd/trials.csv) · [Statistiques et effectifs](tables_qhaiwbqd/summary.csv) · [Écarts appariés](tables_qhaiwbqd/paired.csv) · [Historique du débit](tables_qhaiwbqd/bitrate_history.csv) · [Compression](tables_qhaiwbqd/compression.csv) · [Tailles des images](tables_qhaiwbqd/frame_sizes.csv)
+[Essais et chemins des données brutes](synthese/trials.csv) · [Statistiques et effectifs](synthese/summary.csv) · [Écarts appariés](synthese/paired.csv) · [Historique du débit](synthese/bitrate_history.csv) · [Compression](synthese/compression.csv) · [Tailles des images](synthese/frame_sizes.csv)

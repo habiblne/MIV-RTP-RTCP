@@ -7,13 +7,13 @@ Module Communication Multimédia · Pr Slimane Larabi
 
 ## Rapport et mesures
 
-- [Rapport provisoire (PDF)](rapport/Rapport_MIV_09B.pdf) · [Version modifiable (Word)](rapport/Rapport_MIV_09B.docx)
+- [Rapport provisoire (PDF)](rapport/rapport_miv_rtp_rtcp_provisoire.pdf) · [Version modifiable (Word)](rapport/rapport_miv_rtp_rtcp_provisoire.docx)
 - [Résultats sur boucle locale](resultats/localhost/RESULTATS.md) · [Instructions de reproduction](resultats/localhost/README.md)
-- [Données et figures](resultats/localhost/tables_qhaiwbqd/) · [Premier passage](resultats/localhost/run_kmige7rt/) · [Reprise](resultats/localhost/run_trx1fv46/)
+- [Données et figures](resultats/localhost/synthese/) · [Premier passage](resultats/localhost/campagne_initiale/) · [Reprise](resultats/localhost/reprise_echecs/)
 
-Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés. Le rapport conserve les noms de dossiers de la campagne originale. Pour reproduire la section 10.2, remplacer ../Phase08_localhost/ par resultats/localhost/ depuis la racine de ce dépôt.
+Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés. Le [guide de reproduction](resultats/localhost/README.md) explique comment retrouver les mesures citées au chapitre 10.
 
-Ce dépôt indépendant conserve l’historique du [projet initial](https://github.com/mahdzyy/PROJET-MULTI-MIV) et des [corrections validées](https://github.com/habiblne/MIV-RTP-RTCP/commit/a699280db2a65a4e389bcbbeb746c8a6f8b9ebae). La révision étudiée est a699280. Les sources, les tests et les dépendances sont identiques à cette révision.
+Ce dépôt indépendant conserve l’historique du [projet initial de Mahdi Medjkoun](https://github.com/habiblne/MIV-RTP-RTCP/tree/5b78a4d3d76f3ba6794d253e5f6f1925d80c02c7) (`https://github.com/mahdzyy/PROJET-MULTI-MIV`) et des [corrections validées](https://github.com/habiblne/MIV-RTP-RTCP/commit/a699280db2a65a4e389bcbbeb746c8a6f8b9ebae). La révision étudiée est a699280. Les sources, les tests et les dépendances sont identiques à cette révision.
 
 Pour obtenir le projet sur chaque poste avec Git dans PowerShell
 

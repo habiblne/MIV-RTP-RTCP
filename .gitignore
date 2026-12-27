@@ -16,6 +16,3 @@ venv/
 /resultats/localhost/preview.png
 /resultats/localhost/run_*/
 /resultats/localhost/tables_*/
-!/resultats/localhost/run_kmige7rt/
-!/resultats/localhost/run_trx1fv46/
-!/resultats/localhost/tables_qhaiwbqd/

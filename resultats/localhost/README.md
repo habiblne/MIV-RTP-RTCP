@@ -6,7 +6,16 @@ Les essais de transmission ont été réalisés sur un seul ordinateur via `127.
 
 Ouvrir PowerShell à la racine du clone Git de MIV-RTP-RTCP (dossier contenant src). Utiliser Git et Python 3.13.14 x64 sous Windows. La révision expérimentale est a699280db2a65a4e389bcbbeb746c8a6f8b9ebae. Le code de transmission est identique dans cette version organisée. Les nouvelles exécutions inscrivent leur propre révision dans config.json.
 
-Pour consulter les mesures sans relancer les essais, ouvrir [la synthèse](RESULTATS.md). Les chemins historiques de config.json et du rapport décrivent la machine d’origine. Le dossier Phase08_localhost correspond ici à resultats/localhost. Dans les copies publiées des diagnostics, %USERPROFILE% remplace le chemin personnel Windows. Les CSV sont inchangés.
+Pour consulter les mesures sans relancer les essais, ouvrir [la synthèse](RESULTATS.md).
+
+Les chemins consignés dans les configurations et les diagnostics décrivent la campagne d’origine. Dans les copies publiées des diagnostics, `%USERPROFILE%` remplace le chemin personnel Windows. Seule la colonne `raw` du [tableau consolidé](synthese/trials.csv) a été adaptée aux chemins du dépôt. Ces chemins partent de `resultats/localhost/`. Les mesures restent inchangées.
+
+| Dossier d’origine | Dossier publié |
+|---|---|
+| `Phase08_localhost` | `resultats/localhost/` |
+| `run_kmige7rt` | [campagne_initiale/](campagne_initiale/) |
+| `run_trx1fv46` | [reprise_echecs/](reprise_echecs/) |
+| `tables_qhaiwbqd` | [synthese/](synthese/) |
 
 Les commandes suivantes créent de nouveaux dossiers sans remplacer les résultats précédents.
 
@@ -27,13 +36,13 @@ python -B resultats/localhost/report.py resultats/localhost/run_XXXX
 Si une tentative échoue, lire `attempts.csv`, le fichier `.error.txt` et le `process.log` correspondant. Pour reprendre, passer au lanceur les dossiers contenant les essais déjà validés. Si aucun essai ne figure dans un dossier, le conserver comme preuve et relancer sans cet argument. Exemple avec les deux dossiers historiques de cette machine :
 
 ```powershell
-python -B resultats/localhost/campaign.py resultats/localhost/run_kmige7rt
+python -B resultats/localhost/campaign.py resultats/localhost/campagne_initiale
 ```
 
 Pour recréer les tableaux et figures à partir des données existantes et refaire l'étude de compression hors ligne :
 
 ```powershell
-python -B resultats/localhost/report.py resultats/localhost/run_kmige7rt resultats/localhost/run_trx1fv46
+python -B resultats/localhost/report.py resultats/localhost/campagne_initiale resultats/localhost/reprise_echecs
 ```
 
 Le premier passage a continué après les erreurs. Le lanceur fourni s'arrête désormais après avoir enregistré une erreur et sait reprendre les paires manquantes. Le calcul des scénarios, les graines et l'environnement numérique sont inchangés. Aucun essai réussi n'est remplacé. Le script de synthèse refuse les doublons et exige les 30 paires. Les sorties de compression sont recalculées à chaque exécution du script de synthèse.
@@ -41,7 +50,7 @@ Le premier passage a continué après les erreurs. Le lanceur fourni s'arrête d
 ## Configuration observée
 
 - Windows 11 Professionnel 10.0.26100, Intel Core i5-8250U 1,60 GHz, 4 cœurs et 8 processeurs logiques, 8 243 336 Kio de mémoire physique visible.
-- Dépendances exactes et paramètres par scénario dans config.json. Le fichier tests.txt conserve la sortie des 63 tests. Espace disponible avant les essais : 243 142 656 octets. Estimation inférieure à 5 Mio pour les sorties, sans vidéo enregistrée.
+- Dépendances exactes et paramètres par scénario dans config.json. Le fichier bilan_tests_unitaires.txt conserve la sortie des 63 tests. Espace disponible avant les essais : 243 142 656 octets. Estimation inférieure à 5 Mio pour les sorties, sans vidéo enregistrée.
 - Mire déterministe 640 × 480, 30 images/s, 900 images par essai (30 s nominales), H.264 baseline ultrafast zerolatency, débit cible initial 800 kbit/s, tampon de réordonnancement 40 ms, RTP à 90 kHz, charge utile maximale 1 400 octets, RTCP périodique. Récepteur sans affichage. Les essais sont séquentiels, dans l'ordre inverse une graine sur deux. La durée réelle peut dépasser 30 s si le PC ralentit.
 - E1/E2/E3 : GOP 10/30/90 sans perte ajoutée. E4/E5 : GOP 30, perte aléatoire programmée de 5 %, sans délai ajouté, adaptation désactivée/activée. J15 reprend E2 avec un délai additionnel uniforme de 0 à 15 ms, donc aussi une hausse du délai moyen. Pas de perte injectée dans cette comparaison. Conditions identiques pour les autres paramètres.
 - Graines 42 à 46. Le simulateur utilise des générateurs distincts pour perte et délai, réinitialisés par graine et indice d'image. E4/E5 ont les mêmes tirages pour les positions de paquet communes. Une modification du débit ou une IDR peut modifier le nombre de paquets, donc les pertes constatées. Les temps d'exécution et le retour RTCP ne sont pas déterministes.
