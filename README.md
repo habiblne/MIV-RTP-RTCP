@@ -15,14 +15,14 @@ Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés.
 
 Ce dépôt indépendant conserve l’historique du [projet initial de Mahdi Medjkoun](https://github.com/habiblne/MIV-RTP-RTCP/tree/5b78a4d3d76f3ba6794d253e5f6f1925d80c02c7) (`https://github.com/mahdzyy/PROJET-MULTI-MIV`) et des [corrections validées](https://github.com/habiblne/MIV-RTP-RTCP/commit/a699280db2a65a4e389bcbbeb746c8a6f8b9ebae). La révision étudiée est a699280. Les sources, les tests et les dépendances sont identiques à cette révision.
 
-Pour obtenir le projet sur chaque poste avec Git dans PowerShell
+## Installation sur les deux ordinateurs
+
+Sur chaque poste, ouvrir PowerShell et cloner le dépôt avec Git.
 
 ```powershell
 git clone https://github.com/habiblne/MIV-RTP-RTCP.git
 cd MIV-RTP-RTCP
 ```
-
-## Installation sur les deux ordinateurs
 
 Utiliser Windows 11 et Python 3.13 x64 (version testée sur A : 3.13.14). Avant de brancher le câble, installer les dépendances avec Internet et placer la même révision du projet sur les deux PC. Dans PowerShell, ouvrir le dossier contenant `src` et `requirements.txt`. Vérifier les versions et conserver l'identifiant Git avec les résultats.
 
@@ -36,6 +36,18 @@ python -B -m unittest discover -s tests -v
 ```
 
 Utiliser le même interpréteur pour toutes les commandes. Si le Python actuel héberge d'autres projets incompatibles avec les versions fixées, utiliser un environnement dédié. Les tests utilisent `unittest` et PyAV fournit les codecs. Aucun exécutable FFmpeg séparé n'est requis.
+
+## Vérification sur boucle locale
+
+Deux terminaux sur un seul PC, récepteur en premier. Ces résultats restent séparés des essais physiques.
+
+```powershell
+python -B -m src.receiver --bind-ip 127.0.0.1 --port 5004 --idle-timeout 2 --log-csv "logs/local/rx-$([guid]::NewGuid()).csv"
+```
+
+```powershell
+python -B -m src.sender --dest-ip 127.0.0.1 --port 5004 --source synthetic --frames 150 --seed 42 --log-csv "logs/local/tx-$([guid]::NewGuid()).csv"
+```
 
 ## Configuration de la liaison Ethernet
 
@@ -140,18 +152,6 @@ Pour comparer l'adaptation sur le câble, reprendre la commande de la mire deux 
 - [ ] Vérifier la webcam si disponible, comparer les deux essais dégradés et noter tout incident ou arrêt anormal.
 - [ ] Arrêter les deux programmes, restaurer les paramètres IPv4/DNS initiaux et retirer uniquement les règles créées pour cet essai. Dans PowerShell administrateur, utiliser `Remove-NetFirewallRule -Name "MIV-B-RTP-RTCP"` sur B et `Remove-NetFirewallRule -Name "MIV-A-RR"` sur A si ces règles ont été ajoutées.
 
-## Vérification sur boucle locale
-
-Deux terminaux sur un seul PC, récepteur en premier. Ces résultats restent séparés des essais physiques.
-
-```powershell
-python -B -m src.receiver --bind-ip 127.0.0.1 --port 5004 --idle-timeout 2 --log-csv "logs/local/rx-$([guid]::NewGuid()).csv"
-```
-
-```powershell
-python -B -m src.sender --dest-ip 127.0.0.1 --port 5004 --source synthetic --frames 150 --seed 42 --log-csv "logs/local/tx-$([guid]::NewGuid()).csv"
-```
-
 ## Essais sur boucle locale et étude de compression
 
 La campagne se déroule sur **localhost** (127.0.0.1), sans affichage. Elle ne mesure pas la liaison Ethernet. Exemple court pour vérifier une paire sous pertes, depuis la racine du dépôt avec Python 3.13 sous Windows :
@@ -178,28 +178,46 @@ Les statistiques utilisent les intervalles complets après amorçage, à partir 
 
 Pour l’étude hors ligne, `python -B -m src.compression_study --rd` crée un dossier distinct dans `logs/compression/`. Le PSNR est calculé par image sur les trois canaux BGR (99 dB pour une identité parfaite), le SSIM sur le niveau de gris avec fenêtre gaussienne 11 × 11, puis les scores sont moyennés sur les images. Le délai initial mesure l’indice de la première entrée produisant un paquet, divisé par la cadence. Il reste vide si la première sortie nécessite le vidage du codec.
 
-## Architecture du projet
+## Structure du projet
 
 ```text
 MIV-RTP-RTCP/
-├── requirements.txt             # Dépendances Python (av, opencv-python, numpy, matplotlib)
+├── README.md                        # Installation et démonstration
+├── requirements.txt                 # Versions des dépendances Python
+├── .gitignore
 ├── src/
-│   ├── config.py                # Paramètres réseau, RTP/RTCP et codec H.264
-│   ├── pacing.py                # Cadencement des images
-│   ├── benchmark.py             # Campagne locale
-│   ├── analyze.py               # Graphiques
-│   ├── compression_study.py     # Comparaison des codecs
-│   ├── metrics.py               # Journalisation CSV & contrôleur AIMD RTCP
-│   ├── protocol/                # Couche protocole pure (RFC 3550 & RFC 6184)
-│   │   ├── rtp.py               # En-tête RTP 12 octets
-│   │   ├── h264_packetizer.py   # Parsing Annex B, Single NAL, FU-A & réassemblage
-│   │   └── rtcp.py              # Sender Report (SR), Receiver Report (RR), gigue & RTT
-│   ├── media/                   # Capture/Affichage (OpenCV) & Codec H.264 (PyAV)
-│   ├── network/                 # Transport UDP, Jitter Buffer & simulateur de pertes
-│   ├── sender.py                # Machine A : Émetteur
-│   └── receiver.py              # Machine B : Récepteur
-├── tests/                       # Tests unitaires
-├── rapport/                     # PDF et DOCX provisoires
-├── resultats/localhost/         # Mesures, scripts et figures des essais sur boucle locale
-└── logs/                        # Créé à l’exécution, ignoré par Git
+│   ├── sender.py                    # Émission vidéo sur le poste A
+│   ├── receiver.py                  # Réception et affichage sur le poste B
+│   ├── config.py                    # Paramètres réseau et vidéo
+│   ├── pacing.py                    # Cadencement des images
+│   ├── metrics.py                   # Mesures CSV et adaptation du débit
+│   ├── media/
+│   │   ├── video_io.py              # Webcam, fichier, mire et affichage
+│   │   └── codec.py                 # Encodage et décodage H.264
+│   ├── network/
+│   │   ├── udp_transport.py         # Transport UDP et perturbations simulées
+│   │   └── jitter_buffer.py         # Réordonnancement des paquets
+│   ├── protocol/
+│   │   ├── rtp.py                   # En-têtes RTP
+│   │   ├── rtcp.py                  # Rapports SR et RR, gigue et RTT
+│   │   └── h264_packetizer.py       # Fragmentation FU-A et réassemblage
+│   ├── benchmark.py                 # Essais sur boucle locale
+│   ├── analyze.py                   # Graphiques de transmission
+│   └── compression_study.py         # Étude du GOP, du débit, du PSNR et du SSIM
+├── tests/                           # Tests automatisés
+├── rapport/
+│   ├── rapport_miv_rtp_rtcp_provisoire.pdf
+│   └── rapport_miv_rtp_rtcp_provisoire.docx
+└── resultats/
+    └── localhost/
+        ├── README.md                # Protocole de reproduction
+        ├── RESULTATS.md             # Analyse des mesures
+        ├── bilan_tests_unitaires.txt
+        ├── campaign.py              # Lancement de la campagne
+        ├── report.py                # Calcul des statistiques et des figures
+        ├── campagne_initiale/       # 13 essais terminés et 17 interruptions
+        ├── reprise_echecs/          # 17 essais repris et terminés
+        └── synthese/                # Tableaux CSV et graphiques des 30 essais
 ```
+
+Les commandes de démonstration créent leurs journaux dans `logs/`, ignoré par Git. Les mesures publiées sont conservées dans `resultats/localhost/`.
