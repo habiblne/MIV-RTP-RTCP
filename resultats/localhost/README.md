@@ -1,6 +1,6 @@
-# Phase 08 — Mesures locales, sans liaison Ethernet physique
+# Protocole expérimental sur boucle locale
 
-Les essais réseau utilisent uniquement 127.0.0.1. La phase 07B reste en attente. Le rapport de synthèse se trouve dans RESULTATS.md.
+Les essais de transmission ont été réalisés sur un seul ordinateur via `127.0.0.1`. La validation sur deux ordinateurs reliés par câble Ethernet reste à effectuer.
 
 ## Reproduire depuis PowerShell
 

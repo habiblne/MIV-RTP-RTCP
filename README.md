@@ -1,6 +1,6 @@
 # Transmission vidéo temps réel H.264 sur Ethernet
 
-Projet de Communication Multimédia, USTHB MIV. A envoie la vidéo à B en RTP/UDP. Les deux machines échangent des rapports RTCP. **La validation physique sur câble reste à effectuer.**
+Projet de Communication Multimédia, USTHB MIV. A envoie la vidéo à B en RTP/UDP. Les deux machines échangent des rapports RTCP. **La validation sur deux ordinateurs reliés par câble Ethernet reste à effectuer.**
 
 **Mahdi Medjkoun et Laggoune Habib Allah** · USTHB · M1 MIV · 2026/2027  
 Module Communication Multimédia · Pr Slimane Larabi
@@ -11,7 +11,7 @@ Module Communication Multimédia · Pr Slimane Larabi
 - [Résultats sur boucle locale](resultats/localhost/RESULTATS.md) · [Instructions de reproduction](resultats/localhost/README.md)
 - [Données et figures](resultats/localhost/tables_qhaiwbqd/) · [Premier passage](resultats/localhost/run_kmige7rt/) · [Reprise](resultats/localhost/run_trx1fv46/)
 
-Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés. La phase 07B sur deux ordinateurs reste à réaliser. Le rapport conserve les noms de dossiers de la campagne originale. Pour reproduire la section 10.2, remplacer ../Phase08_localhost/ par resultats/localhost/ depuis la racine de ce dépôt.
+Les 30 essais locaux validés et les 17 tentatives interrompues sont conservés. Le rapport conserve les noms de dossiers de la campagne originale. Pour reproduire la section 10.2, remplacer ../Phase08_localhost/ par resultats/localhost/ depuis la racine de ce dépôt.
 
 Ce dépôt indépendant conserve l’historique du [projet initial](https://github.com/mahdzyy/PROJET-MULTI-MIV) et des [corrections validées](https://github.com/habiblne/MIV-RTP-RTCP/commit/a699280db2a65a4e389bcbbeb746c8a6f8b9ebae). La révision étudiée est a699280. Les sources, les tests et les dépendances sont identiques à cette révision.
 
@@ -22,7 +22,7 @@ git clone https://github.com/habiblne/MIV-RTP-RTCP.git
 cd MIV-RTP-RTCP
 ```
 
-## 1. Installer sur les deux PC
+## Installation sur les deux ordinateurs
 
 Utiliser Windows 11 et Python 3.13 x64 (version testée sur A : 3.13.14). Avant de brancher le câble, installer les dépendances avec Internet et placer la même révision du projet sur les deux PC. Dans PowerShell, ouvrir le dossier contenant `src` et `requirements.txt`. Vérifier les versions et conserver l'identifiant Git avec les résultats.
 
@@ -37,7 +37,7 @@ python -B -m unittest discover -s tests -v
 
 Utiliser le même interpréteur pour toutes les commandes. Si le Python actuel héberge d'autres projets incompatibles avec les versions fixées, utiliser un environnement dédié. Les tests utilisent `unittest` et PyAV fournit les codecs. Aucun exécutable FFmpeg séparé n'est requis.
 
-## 2. Relier les machines
+## Configuration de la liaison Ethernet
 
 Brancher un câble Ethernet directement entre A et B. Noter les paramètres IPv4 et DNS initiaux avant tout changement. Choisir un sous-réseau distinct du Wi-Fi et du VPN. Exemple pour un câble isolé :
 
@@ -100,7 +100,7 @@ New-NetFirewallRule -Name "MIV-A-RR" -DisplayName "MIV A RTCP RR" -Direction Inb
 
 Si la politique bloque les sorties UDP, faire autoriser les flux du tableau par l'administrateur. Références Microsoft : [sélection de la route](https://learn.microsoft.com/powershell/module/nettcpip/find-netroute) et [règles de pare-feu](https://learn.microsoft.com/powershell/module/netsecurity/new-netfirewallrule).
 
-## 3. Démonstration sur câble
+## Démonstration sur liaison Ethernet
 
 Dans PowerShell sans droits administrateur, démarrer **B avant A** à chaque essai. Relancer B si A redémarre, car B conserve le premier émetteur accepté. Les noms de CSV incluent un identifiant unique. Les dossiers sont créés automatiquement.
 
@@ -130,7 +130,7 @@ python -B -m src.sender --dest-ip 192.168.77.2 --port 5004 --source 0 --duration
 
 Pour comparer l'adaptation sur le câble, reprendre la commande de la mire deux fois avec `--loss 0.05`. Ajouter `--adapt-rtcp` uniquement au second essai. Remplacer `tx-clean` par `tx-loss-off` puis `tx-loss-on`. Garder la même graine dans chaque paire et relancer B à chaque fois. Les pertes injectées par A sont simulées, même sur câble.
 
-### Fiche de validation physique — phase 07B
+### Fiche de validation sur liaison Ethernet
 
 - [ ] Noter les PC, versions, révision Git, date, vitesse du lien, adresses et routes Ethernet.
 - [ ] Vérifier les deux sockets sur B, puis une mire animée et des compteurs `packets_recv` et `frames_decoded` croissants.
@@ -140,7 +140,7 @@ Pour comparer l'adaptation sur le câble, reprendre la commande de la mire deux 
 - [ ] Vérifier la webcam si disponible, comparer les deux essais dégradés et noter tout incident ou arrêt anormal.
 - [ ] Arrêter les deux programmes, restaurer les paramètres IPv4/DNS initiaux et retirer uniquement les règles créées pour cet essai. Dans PowerShell administrateur, utiliser `Remove-NetFirewallRule -Name "MIV-B-RTP-RTCP"` sur B et `Remove-NetFirewallRule -Name "MIV-A-RR"` sur A si ces règles ont été ajoutées.
 
-## 4. Vérification locale sans câble
+## Vérification sur boucle locale
 
 Deux terminaux sur un seul PC, récepteur en premier. Ces résultats restent séparés des essais physiques.
 
@@ -152,7 +152,7 @@ python -B -m src.receiver --bind-ip 127.0.0.1 --port 5004 --idle-timeout 2 --log
 python -B -m src.sender --dest-ip 127.0.0.1 --port 5004 --source synthetic --frames 150 --seed 42 --log-csv "logs/local/tx-$([guid]::NewGuid()).csv"
 ```
 
-## 5. Campagne locale et étude de compression
+## Essais sur boucle locale et étude de compression
 
 La campagne se déroule sur **localhost** (127.0.0.1), sans affichage. Elle ne mesure pas la liaison Ethernet. Exemple court pour vérifier une paire sous pertes, depuis la racine du dépôt avec Python 3.13 sous Windows :
 
@@ -160,7 +160,7 @@ La campagne se déroule sur **localhost** (127.0.0.1), sans affichage. Elle ne m
 python -B -m src.benchmark --duration 5 --warmup 1 --seeds 42 43 --scenarios loss5_no_adapt loss5_adapt_rtcp --no-plots
 ```
 
-Chaque graine déclenche une répétition de chaque scénario sélectionné. L’ordre s’inverse à chaque répétition. Sans `--scenarios`, les cinq conditions sont utilisées. Matrice proposée pour la campagne finale (30 s nominales, 3 s d’amorçage, graines 42 à 46, 640 × 480 à 30 Hz, cible initiale 800 kbit/s, aucune gigue ajoutée) :
+Chaque graine déclenche une répétition de chaque scénario sélectionné. L’ordre s’inverse à chaque répétition. Sans `--scenarios`, les cinq conditions sont utilisées. Paramètres des cinq scénarios E1 à E5 (30 s nominales, 3 s d’amorçage, graines 42 à 46, 640 × 480 à 30 Hz, cible initiale 800 kbit/s, aucune gigue ajoutée) :
 
 | Scénario | GOP | Pertes configurées | Adaptation |
 |---|---:|---:|---|
@@ -200,6 +200,6 @@ MIV-RTP-RTCP/
 │   └── receiver.py              # Machine B : Récepteur
 ├── tests/                       # Tests unitaires
 ├── rapport/                     # PDF et DOCX provisoires
-├── resultats/localhost/         # Mesures, scripts et figures de la phase 08
+├── resultats/localhost/         # Mesures, scripts et figures des essais sur boucle locale
 └── logs/                        # Créé à l’exécution, ignoré par Git
 ```

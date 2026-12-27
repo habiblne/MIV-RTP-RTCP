@@ -1,6 +1,6 @@
-# Phase 08 — Résultats sur localhost
+# Résultats expérimentaux sur boucle locale
 
-**30 essais terminés sur un seul PC Windows. La phase 07B sur câble Ethernet reste en attente.** Les commandes et conventions de calcul figurent dans [README.md](README.md). Les plages mesurées excluent les trois premières secondes et les intervalles incomplets. Chaque essai utilise 900 images, soit 30 s nominales à 30 Hz.
+**Les 30 essais ont été menés à terme sur un seul PC Windows. La validation sur deux ordinateurs reliés par câble Ethernet reste à effectuer.** Les commandes et conventions de calcul figurent dans [README.md](README.md). Les plages mesurées excluent les trois premières secondes et les intervalles incomplets. Chaque essai utilise 900 images, soit 30 s nominales à 30 Hz.
 
 ## Transmission RTP/RTCP
 
