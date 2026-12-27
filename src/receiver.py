@@ -34,6 +34,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Désactive l'affichage OpenCV (utile pour les benchmarks automatisés)",
     )
+    p.add_argument("--idle-timeout", type=float, default=0.0, help="Essai : arrêt après inactivité RTP (s)")
     p.add_argument("--duration", type=float, default=0.0, help="Durée max en secondes (0 = infini)")
     p.add_argument(
         "--log-csv",
@@ -88,6 +89,11 @@ def run_receiver(args: argparse.Namespace) -> None:
             [
                 "elapsed_s",
                 "fps_decoded",
+                "interval_s",
+                "interval_bytes",
+                "latency_count",
+                "frames_seen",
+                "frames_assembled",
                 "kbps_recv",
                 "packets_recv",
                 "cum_lost",
@@ -113,6 +119,8 @@ def run_receiver(args: argparse.Namespace) -> None:
     last_rtcp_time = start_time
     frames_in_interval = 0
     total_frames_decoded = 0
+    last_arrival = last_timestamp = None
+    seen = assembled = 0
     bytes_in_interval = 0
     lat_sum_ms = 0.0
     lat_max_ms = 0.0
@@ -130,6 +138,9 @@ def run_receiver(args: argparse.Namespace) -> None:
         while True:
             now = time.monotonic()
             if args.duration > 0 and (now - start_time) >= args.duration:
+                break
+
+            if args.idle_timeout and last_arrival is not None and now - last_arrival >= args.idle_timeout:
                 break
 
             # Attente active sur les deux sockets : un SR ou un paquet RTP est traité dès qu'il
@@ -169,6 +180,9 @@ def run_receiver(args: argparse.Namespace) -> None:
                 if not stream.accept_rtp(pkt, src_addr):
                     continue
 
+                if args.idle_timeout and last_arrival is None:
+                    start_time = last_rtcp_time = arrival
+                last_arrival = arrival
                 bytes_in_interval += len(raw_rtp)
                 stats.update_rtp(pkt.sequence_number, pkt.timestamp, arrival_sec=arrival)
                 jitter_buffer.push(pkt, now_sec=arrival)
@@ -176,12 +190,16 @@ def run_receiver(args: argparse.Namespace) -> None:
             # 3. Extraction des paquets ordonnés et décodage H.264
             ready_packets = jitter_buffer.pop_ready(now_sec=time.monotonic())
             for pkt in ready_packets:
+                if pkt.timestamp != last_timestamp:
+                    seen += 1
+                    last_timestamp = pkt.timestamp
                 annex_b = depacketizer.push_packet(
                     pkt.payload, pkt.marker, pkt.sequence_number, pkt.timestamp
                 )
                 if annex_b is None:
                     continue
 
+                assembled += 1
                 decoded_frames = decoder.decode(annex_b)
                 # Latence de bout en bout (capture -> fin de décodage). Horloges émetteur et
                 # récepteur supposées synchronisées (même machine, ou NTP/PTP entre A et B).
@@ -208,6 +226,8 @@ def run_receiver(args: argparse.Namespace) -> None:
             # 4. Envoi périodique du Receiver Report (RR) + journalisation CSV
             now = time.monotonic()
             elapsed_interval = now - last_rtcp_time
+            if args.idle_timeout and last_arrival is None:
+                continue
             if elapsed_interval >= RTCP_INTERVAL_SEC:
                 fps_display = frames_in_interval / elapsed_interval
                 kbps_display = (bytes_in_interval * 8.0) / (elapsed_interval * 1000.0)
@@ -231,7 +251,12 @@ def run_receiver(args: argparse.Namespace) -> None:
                 if logger is not None:
                     logger.log(
                         {
-                            "elapsed_s": f"{now - start_time:.2f}",
+                            "elapsed_s": f"{now - start_time:.6f}",
+                            "interval_s": f"{elapsed_interval:.6f}",
+                            "interval_bytes": bytes_in_interval,
+                            "latency_count": lat_count,
+                            "frames_seen": seen,
+                            "frames_assembled": assembled,
                             "fps_decoded": f"{fps_display:.2f}",
                             "kbps_recv": f"{kbps_display:.2f}",
                             "packets_recv": stats.received,

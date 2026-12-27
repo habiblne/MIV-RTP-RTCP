@@ -27,6 +27,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from src.metrics import experiment_dir
+
 
 @dataclass(slots=True)
 class CodecCfg:
@@ -71,7 +73,7 @@ def synthetic_clip(n: int, w: int = 640, h: int = 480, seed: int = 1) -> list[np
         x = int(i * 2.5) % 200
         y = int(30 + 25 * np.sin(i * 0.05))
         f = big[y : y + h, x : x + w].copy()
-        cx = int(100 + (i * 7) % (w - 200))
+        cx = int(100 + (i * 7) % max(1, w - 200))
         cv2.circle(f, (cx, 150 + int(60 * np.sin(i * 0.12))), 45, (30, 200, 255), -1)
         cv2.rectangle(f, (w - 90 - (i * 3) % 300, 300), (w - 10 - (i * 3) % 300, 380), (240, 60, 60), -1)
         noise = rng.normal(0, 1.0, f.shape)
@@ -137,13 +139,15 @@ def _mjpeg_quant_for_bitrate(cfg: CodecCfg, frames: list[np.ndarray], fps: int) 
             vf = av.VideoFrame.from_ndarray(bgr, format="bgr24").reformat(format=cfg.pix_fmt)
             vf.pts = i
             total += sum(p.size for p in enc.encode(vf))
-        kbps = total * 8 / (20 / fps)
-        if abs(kbps - cfg.bitrate) < best_err:
-            best_q, best_err = q, abs(kbps - cfg.bitrate)
+        bps = total * 8 * fps / min(len(frames), 20)
+        if abs(bps - cfg.bitrate) < best_err:
+            best_q, best_err = q, abs(bps - cfg.bitrate)
     return best_q
 
 
 def run_config(cfg: CodecCfg, frames: list[np.ndarray], fps: int) -> dict:
+    if not frames or fps <= 0:
+        raise ValueError("Séquence vide ou cadence invalide")
     h, w = frames[0].shape[:2]
     enc = av.CodecContext.create(cfg.codec, "w")
     enc.width, enc.height, enc.pix_fmt = w, h, cfg.pix_fmt
@@ -160,7 +164,7 @@ def run_config(cfg: CodecCfg, frames: list[np.ndarray], fps: int) -> dict:
     enc.open()
 
     packets: list[tuple[int, int, bool]] = []  # (pts, taille, is_key) en ordre de codage
-    delays: list[int] = []
+    first_output = None
     raw_pkts = []
     t_enc = 0.0
     for i, bgr in enumerate(frames):
@@ -169,13 +173,13 @@ def run_config(cfg: CodecCfg, frames: list[np.ndarray], fps: int) -> dict:
         t0 = time.perf_counter()
         out = enc.encode(vf)
         t_enc += time.perf_counter() - t0
+        if out and not raw_pkts:
+            first_output = i
         for p in out:
-            delays.append(i - p.pts)  # images lues en avance par l'encodeur
             packets.append((p.pts, p.size, bool(p.is_keyframe)))
             raw_pkts.append(p)
     t0 = time.perf_counter()
     for p in enc.encode(None):
-        delays.append(len(frames) - 1 - p.pts)
         packets.append((p.pts, p.size, bool(p.is_keyframe)))
         raw_pkts.append(p)
     t_enc += time.perf_counter() - t0
@@ -189,13 +193,13 @@ def run_config(cfg: CodecCfg, frames: list[np.ndarray], fps: int) -> dict:
     for f in dec.decode(None):
         decoded[f.pts] = (f.to_ndarray(format="bgr24"), _PICT.get(int(f.pict_type), "?"))
 
+    if set(decoded) != set(range(len(frames))):
+        raise ValueError("Images décodées manquantes ou PTS invalides")
     sizes_by_type: dict[str, list[int]] = {"I": [], "P": [], "B": []}
     size_by_pts = {pts: size for pts, size, _ in packets}
     psnrs, ssims = [], []
     per_frame = []
     for i, orig in enumerate(frames):
-        if i not in decoded:
-            continue
         img, ptype = decoded[i]
         ptype = ptype if ptype in sizes_by_type else ("I" if cfg.gop == 1 else "P")
         if cfg.codec == "mjpeg":
@@ -225,7 +229,7 @@ def run_config(cfg: CodecCfg, frames: list[np.ndarray], fps: int) -> dict:
         "n_P": len(sizes_by_type["P"]),
         "n_B": len(sizes_by_type["B"]),
         "enc_ms_per_frame": t_enc / len(frames) * 1000,
-        "enc_delay_ms": (max(delays) if delays else 0) / fps * 1000,
+        "enc_delay_ms": None if first_output is None else first_output / fps * 1000,
         "_per_frame": per_frame,
     }
 
@@ -251,7 +255,7 @@ def plot_summary(rows: list[dict], out: Path) -> None:
         (ax[2], "ssim", "SSIM moyen", "#9467bd"),
         (ax[3], "enc_delay_ms", "Délai algorithmique encodeur (ms)", "#d62728"),
     ]:
-        vals = [r[key] for r in rows]
+        vals = [r[key] if r[key] is not None else np.nan for r in rows]
         a.bar(x, vals, color=col)
         if key in ("psnr_db", "ssim"):  # axe tronqué : sinon les écarts sont invisibles
             span = max(vals) - min(vals)
@@ -322,14 +326,16 @@ def main() -> None:
 
     frames = load_clip(args.source, args.frames, args.width, args.height)
     print(f"Séquence : {len(frames)} images {args.width}x{args.height}@{args.fps}")
+    args.out_dir = experiment_dir(args.out_dir, "compression")
     rows = []
     for cfg in default_configs(args.bitrate):
         r = run_config(cfg, frames, args.fps)
         rows.append(r)
+        delay = "N/A (sortie au vidage)" if r["enc_delay_ms"] is None else f"{r['enc_delay_ms']:.0f} ms"
         print(
             f"{r['config']:<18} {r['real_kbps']:7.0f} kbps | PSNR {r['psnr_db']:5.2f} dB | "
             f"SSIM {r['ssim']:.4f} | I/P/B = {r['avg_I_bytes']:.0f}/{r['avg_P_bytes']:.0f}/{r['avg_B_bytes']:.0f} o | "
-            f"enc {r['enc_ms_per_frame']:.1f} ms/img | délai {r['enc_delay_ms']:.0f} ms"
+            f"enc {r['enc_ms_per_frame']:.1f} ms/img | délai {delay}"
         )
 
     write_csv(rows, args.out_dir / "study.csv")
@@ -341,6 +347,7 @@ def main() -> None:
 
     if args.rd:
         rd: dict[str, list[tuple[float, float, float]]] = {}
+        sweep = []
         for br in (300_000, 500_000, 800_000, 1_200_000, 2_000_000, 3_000_000):
             for cfg in (
                 CodecCfg("MJPEG", "mjpeg", 1, 0, br, "yuvj420p"),
@@ -349,8 +356,10 @@ def main() -> None:
                          options={"preset": "ultrafast", "tune": "zerolatency", "profile": "baseline"}),
             ):
                 r = run_config(cfg, frames, args.fps)
+                sweep.append(r)
                 rd.setdefault(cfg.name, []).append((r["real_kbps"], r["psnr_db"], r["ssim"]))
                 print(f"RD {cfg.name:<16} cible {br // 1000:>4} -> {r['real_kbps']:7.0f} kbps, {r['psnr_db']:.2f} dB")
+        write_csv(sweep, args.out_dir / "rd.csv")
         plot_rd(rd, args.out_dir / "debit_distorsion.png")
     print(f"Résultats : {args.out_dir}/")
 

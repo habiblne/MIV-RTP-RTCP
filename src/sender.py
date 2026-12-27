@@ -63,6 +63,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     p.add_argument("--delay-ms", type=float, default=0.0, help="Latence fixe simulée (ms)")
     p.add_argument("--jitter-ms", type=float, default=0.0, help="Gigue max simulée (ms)")
     p.add_argument("--seed", type=int, default=None, help="Graine aléatoire pour reproductibilité")
+    p.add_argument("--frames", type=int, default=0, help="Nombre fixe d’images pour les essais")
     p.add_argument("--duration", type=float, default=0.0, help="Durée max en secondes (0 = infini)")
     p.add_argument(
         "--log-csv",
@@ -120,6 +121,7 @@ def run_sender(args: argparse.Namespace) -> None:
             [
                 "elapsed_s",
                 "fps",
+                "frames_input",
                 "bitrate_bps",
                 "gop_size",
                 "packets_sent",
@@ -142,6 +144,7 @@ def run_sender(args: argparse.Namespace) -> None:
     start_time = time.monotonic()
     last_rtcp_time = start_time
     frames_in_interval = 0
+    frames_input = 0
     packet_count = 0
     octet_count = 0
     pending_force_idr = False
@@ -197,6 +200,9 @@ def run_sender(args: argparse.Namespace) -> None:
             if frame is None:
                 break
 
+            if args.frames:
+                transport.simulator.begin_frame(frames_input)
+            frames_input += 1
             frame_ts = rtp_clock(time.monotonic())  # instant de capture de l'image
             annex_b = encoder.encode_bgr(frame, force_keyframe=pending_force_idr)
             pending_force_idr = False
@@ -225,7 +231,8 @@ def run_sender(args: argparse.Namespace) -> None:
             # Envoi périodique du Sender Report (SR) + journalisation CSV
             now = time.monotonic()
             elapsed_interval = now - last_rtcp_time
-            if elapsed_interval >= RTCP_INTERVAL_SEC:
+            final = frames_input == args.frames
+            if elapsed_interval >= RTCP_INTERVAL_SEC or final:
                 sr_mono = time.monotonic()
                 sr_unix = time.time()
                 msw, lsw = unix_to_ntp(sr_unix)
@@ -248,7 +255,8 @@ def run_sender(args: argparse.Namespace) -> None:
                 if logger is not None:
                     logger.log(
                         {
-                            "elapsed_s": f"{now - start_time:.2f}",
+                            "elapsed_s": f"{now - start_time:.6f}",
+                            "frames_input": frames_input,
                             "fps": f"{fps_real:.2f}",
                             "bitrate_bps": encoder.config.bitrate,
                             "gop_size": encoder.config.gop_size,
@@ -271,6 +279,8 @@ def run_sender(args: argparse.Namespace) -> None:
 
             # Cadencement à échéances absolues (pas de dérive cumulative)
             pacer.wait(transport.rtcp_sock, process_rtcp)
+            if final:
+                break
 
     except KeyboardInterrupt:
         print("\n[ÉMETTEUR] Arrêt demandé par l'utilisateur.")

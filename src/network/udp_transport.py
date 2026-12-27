@@ -43,10 +43,19 @@ class PacketImpairmentSimulator:
 
     def __init__(self, config: NetworkImpairment | None = None) -> None:
         self.config = config or NetworkImpairment()
-        self._rng = random.Random(self.config.seed)
+        self._loss_rng = random.Random(self.config.seed)
+        seed = self.config.seed
+        self._delay_rng = random.Random(None if seed is None else f"delay:{seed}")
         self._in_burst = False
         self.dropped_count = 0
         self.passed_count = 0
+
+    def begin_frame(self, index: int) -> None:
+        """Mêmes tirages aux positions communes, même si le nombre de paquets varie."""
+        if self.config.seed is not None:
+            key = f"{self.config.seed}:{index}"
+            self._loss_rng.seed("loss:" + key)
+            self._delay_rng.seed("delay:" + key)
 
     def should_drop(self) -> bool:
         """Détermine si le paquet courant doit être supprimé."""
@@ -56,12 +65,12 @@ class PacketImpairmentSimulator:
 
         if self._in_burst:
             # On reste en rafale avec la probabilité burst_loss_prob
-            if self._rng.random() < self.config.burst_loss_prob:
+            if self._loss_rng.random() < self.config.burst_loss_prob:
                 self.dropped_count += 1
                 return True
             self._in_burst = False
 
-        if self._rng.random() < self.config.loss_rate:
+        if self._loss_rng.random() < self.config.loss_rate:
             self._in_burst = self.config.burst_loss_prob > 0.0
             self.dropped_count += 1
             return True
@@ -73,7 +82,7 @@ class PacketImpairmentSimulator:
         """Retourne le délai simulé en secondes (latence fixe + gigue)."""
         delay_ms = self.config.base_delay_ms
         if self.config.jitter_ms > 0.0:
-            delay_ms += self._rng.uniform(0.0, self.config.jitter_ms)
+            delay_ms += self._delay_rng.uniform(0.0, self.config.jitter_ms)
         return delay_ms / 1000.0
 
 

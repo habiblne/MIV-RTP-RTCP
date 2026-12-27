@@ -3,10 +3,16 @@
 from __future__ import annotations
 
 import csv
+import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+
+def experiment_dir(parent: Path, prefix: str) -> Path:
+    parent.mkdir(parents=True, exist_ok=True)
+    return Path(tempfile.mkdtemp(prefix=prefix + "_", dir=parent))
 
 
 def measurement(value: float | None, missing: str = "") -> str:

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from typing import Union
 
 import cv2
@@ -81,7 +80,7 @@ class VideoSource:
         )
         cv2.putText(
             frame,
-            f"t={time.strftime('%H:%M:%S')}  {self.width}x{self.height}@{self.fps}",
+            f"t={self._frame_idx / self.fps:.2f}s  {self.width}x{self.height}@{self.fps}",
             (20, self.height - 20),
             cv2.FONT_HERSHEY_SIMPLEX,
             0.6,
